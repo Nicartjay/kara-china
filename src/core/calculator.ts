@@ -126,10 +126,12 @@ export const DEFAULT_SETTINGS: CalculatorSettings = {
   wiseTiers: [
     { id: 'wise-300', label: 'Standard', markupPhp: 300, isDefault: true },
     { id: 'wise-500', label: 'Plus', markupPhp: 500, isDefault: true },
+    { id: 'wise-1000', label: 'Priority', markupPhp: 1000, isDefault: true },
   ],
   paypalTiers: [
     { id: 'paypal-300', label: 'Standard', markupPhp: 300, isDefault: true },
     { id: 'paypal-500', label: 'Plus', markupPhp: 500, isDefault: true },
+    { id: 'paypal-1000', label: 'Priority', markupPhp: 1000, isDefault: true },
   ],
   paypalDivisor: 60,
   paypalPresetId: 'goods-services',

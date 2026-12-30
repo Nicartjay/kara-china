@@ -141,9 +141,42 @@
   animation: spinOnce 650ms linear infinite;
 }
 
+@keyframes tierSlideRight {
+  from {
+    opacity: 0.35;
+    transform: translate3d(14px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes tierSlideLeft {
+  from {
+    opacity: 0.35;
+    transform: translate3d(-14px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.anim-slide-right {
+  animation: tierSlideRight var(--caliper-duration) var(--ease-mechanical) both;
+}
+
+.anim-slide-left {
+  animation: tierSlideLeft var(--caliper-duration) var(--ease-mechanical) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .digit-reel,
   .digit-slot,
+  .tier-slider-thumb,
+  .anim-slide-right,
+  .anim-slide-left,
   .desk-stage > .channel-section,
   .drawer-panel {
     animation: none !important;

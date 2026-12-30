@@ -99,14 +99,15 @@ describe('calculateQuotes — CNY surcharge, Wise +300/+500, PayPal +300/+500 & 
     expect(at201.adjustedCny).toBeCloseTo(207.03, 5);
   });
 
-  it('produces Wise +300 PHP and +500 PHP outputs with rounded USD and PHP subtext', () => {
+  it('produces Wise +300, +500, and +1000 PHP outputs with rounded USD and PHP subtext', () => {
     const out = calculateQuotes(300, SAMPLE_RATES, DEFAULT_SETTINGS);
     // 300 * 1.03 = 309 CNY -> * 8.1 = 2502.9 PHP
     expect(out.rawPhp).toBeCloseTo(2502.9, 4);
-    expect(out.wiseOutputs).toHaveLength(2);
+    expect(out.wiseOutputs).toHaveLength(3);
 
     const w300 = out.wiseOutputs[0]!;
     const w500 = out.wiseOutputs[1]!;
+    const w1000 = out.wiseOutputs[2]!;
 
     expect(w300.markupPhp).toBe(300);
     expect(w300.totalPhp).toBeCloseTo(2802.9, 4);
@@ -119,14 +120,21 @@ describe('calculateQuotes — CNY surcharge, Wise +300/+500, PayPal +300/+500 & 
     expect(w500.rawUsd).toBeCloseTo(3002.9 / 58, 4); // 51.7741 -> 52
     expect(w500.rounding.final).toBe(52);
     expect(w500.finalUsdInPhp).toBeCloseTo(52 * 58, 4);
+
+    expect(w1000.markupPhp).toBe(1000);
+    expect(w1000.totalPhp).toBeCloseTo(3502.9, 4);
+    expect(w1000.rawUsd).toBeCloseTo(3502.9 / 58, 4); // 60.3948 -> 60
+    expect(w1000.rounding.final).toBe(60);
+    expect(w1000.finalUsdInPhp).toBeCloseTo(60 * 58, 4);
   });
 
-  it('produces PayPal +300 PHP and +500 PHP outputs using PHP / 60 + official fee + PHP subtext', () => {
+  it('produces PayPal +300, +500, and +1000 PHP outputs using PHP / 60 + official fee + PHP subtext', () => {
     const out = calculateQuotes(300, SAMPLE_RATES, DEFAULT_SETTINGS);
-    expect(out.paypalOutputs).toHaveLength(2);
+    expect(out.paypalOutputs).toHaveLength(3);
 
     const p300 = out.paypalOutputs[0]!;
     const p500 = out.paypalOutputs[1]!;
+    const p1000 = out.paypalOutputs[2]!;
 
     expect(p300.markupPhp).toBe(300);
     expect(p300.totalPhp).toBeCloseTo(2802.9, 4);
@@ -142,6 +150,13 @@ describe('calculateQuotes — CNY surcharge, Wise +300/+500, PayPal +300/+500 & 
     const expectedRaw500 = (3002.9 / 60 + 0.49) / (1 - 0.0439);
     expect(p500.rawTotalUsd).toBeCloseTo(expectedRaw500, 5);
     expect(p500.rounding.final).toBe(cascadeRound(expectedRaw500).final);
+
+    expect(p1000.markupPhp).toBe(1000);
+    expect(p1000.totalPhp).toBeCloseTo(3502.9, 4);
+    expect(p1000.baseUsd).toBeCloseTo(3502.9 / 60, 5);
+    const expectedRaw1000 = (3502.9 / 60 + 0.49) / (1 - 0.0439);
+    expect(p1000.rawTotalUsd).toBeCloseTo(expectedRaw1000, 5);
+    expect(p1000.rounding.final).toBe(cascadeRound(expectedRaw1000).final);
   });
 
   it('supports all 7 PayPal fee tiers from reference screenshot and Direct Add-on mode', () => {

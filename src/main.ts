@@ -26,14 +26,17 @@ import { RoundingTheater, type MotionSpeed } from './components/RoundingTheater'
 import { ComparisonPanel } from './components/ComparisonPanel';
 import { VariationsDrawer } from './components/VariationsDrawer';
 import { PAYPAL_LOGO_SVG, WISE_LOGO_SVG } from './components/BrandLogos';
+import { TierSliderSwitch } from './components/TierSliderSwitch';
 
-const SETTINGS_STORAGE_KEY = 'kara_china_settings_v2';
-const STATE_STORAGE_KEY = 'kara_china_state_v1';
+const SETTINGS_STORAGE_KEY = 'kara_china_settings_v3';
+const STATE_STORAGE_KEY = 'kara_china_state_v2';
 
 interface PersistedUiState {
   mode: 'single' | 'batch';
   singleAmountCny: number;
   batchItems: BatchItem[];
+  activeWiseTierId: string;
+  activePaypalTierId: string;
 }
 
 function loadSettings(): CalculatorSettings {
@@ -59,6 +62,17 @@ function loadSettings(): CalculatorSettings {
 }
 
 function loadUiState(): PersistedUiState {
+  const defaults: PersistedUiState = {
+    mode: 'single',
+    singleAmountCny: 350,
+    batchItems: [
+      { id: 'item-1', name: 'Item A', amountCny: 220, qty: 1 },
+      { id: 'item-2', name: 'Item B', amountCny: 130, qty: 1 },
+    ],
+    activeWiseTierId: 'wise-300',
+    activePaypalTierId: 'paypal-300',
+  };
+
   try {
     const raw = localStorage.getItem(STATE_STORAGE_KEY);
     if (raw) {
@@ -68,27 +82,32 @@ function loadUiState(): PersistedUiState {
         singleAmountCny:
           typeof parsed.singleAmountCny === 'number' && parsed.singleAmountCny >= 0
             ? parsed.singleAmountCny
-            : 350,
+            : defaults.singleAmountCny,
         batchItems:
           Array.isArray(parsed.batchItems) && parsed.batchItems.length > 0
             ? parsed.batchItems
-            : [
-                { id: 'item-1', name: 'Item A', amountCny: 220, qty: 1 },
-                { id: 'item-2', name: 'Item B', amountCny: 130, qty: 1 },
-              ],
+            : defaults.batchItems,
+        activeWiseTierId:
+          typeof parsed.activeWiseTierId === 'string' && parsed.activeWiseTierId
+            ? parsed.activeWiseTierId
+            : defaults.activeWiseTierId,
+        activePaypalTierId:
+          typeof parsed.activePaypalTierId === 'string' && parsed.activePaypalTierId
+            ? parsed.activePaypalTierId
+            : defaults.activePaypalTierId,
       };
     }
   } catch {
     // ignore
   }
-  return {
-    mode: 'single',
-    singleAmountCny: 350,
-    batchItems: [
-      { id: 'item-1', name: 'Item A', amountCny: 220, qty: 1 },
-      { id: 'item-2', name: 'Item B', amountCny: 130, qty: 1 },
-    ],
-  };
+  return defaults;
+}
+
+function triggerDirectionalSlide(el: HTMLElement, direction: 1 | -1 | 0): void {
+  if (direction === 0) return;
+  el.classList.remove('anim-slide-right', 'anim-slide-left');
+  void el.offsetWidth;
+  el.classList.add(direction > 0 ? 'anim-slide-right' : 'anim-slide-left');
 }
 
 class KaraChinaApp {
@@ -107,8 +126,10 @@ class KaraChinaApp {
   private theater: RoundingTheater;
   private comparisonPanel: ComparisonPanel;
   private drawer: VariationsDrawer;
-  private wiseRollers = new Map<string, DigitRoller>();
-  private paypalRollers = new Map<string, DigitRoller>();
+  private wiseRoller: DigitRoller;
+  private paypalRoller: DigitRoller;
+  private wiseSlider: TierSliderSwitch;
+  private paypalSlider: TierSliderSwitch;
 
   // Key DOM refs
   private root: HTMLElement;
@@ -132,16 +153,61 @@ class KaraChinaApp {
   private baseUsdEl!: HTMLElement;
   private baseUsdRateEl!: HTMLElement;
   private fxSourceEl!: HTMLElement;
-  private wiseGridEl!: HTMLElement;
-  private paypalGridEl!: HTMLElement;
+
+  // Single-card Wise refs
+  private wiseSlipEl!: HTMLElement;
+  private wiseTierLabelEl!: HTMLElement;
+  private wiseTierTagEl!: HTMLElement;
+  private wiseDeltaEl!: HTMLElement;
+  private wisePhpSubEl!: HTMLElement;
+  private wiseDerivationEl!: HTMLElement;
+  private wiseTraceBtnEl!: HTMLButtonElement;
+
+  // Single-card PayPal refs
+  private paypalSlipEl!: HTMLElement;
+  private paypalTierLabelEl!: HTMLElement;
+  private paypalTierTagEl!: HTMLElement;
+  private paypalDeltaEl!: HTMLElement;
+  private paypalPhpSubEl!: HTMLElement;
+  private paypalDerivationEl!: HTMLElement;
+  private paypalTraceBtnEl!: HTMLButtonElement;
   private paypalPresetsEl!: HTMLElement;
   private paypalModeGrossEl!: HTMLButtonElement;
   private paypalModeAddEl!: HTMLButtonElement;
   private paypalRuleHeadingEl!: HTMLElement;
+
   private toastEl!: HTMLElement;
 
   constructor(root: HTMLElement) {
     this.root = root;
+    this.wiseRoller = new DigitRoller('0.00');
+    this.paypalRoller = new DigitRoller('0.00');
+
+    this.wiseSlider = new TierSliderSwitch('wise', 'Select Wise markup tier', (id, dir) => {
+      const prevActive = this.uiState.activeWiseTierId;
+      this.uiState.activeWiseTierId = id;
+      this.saveUiState();
+      this.recalculate(false);
+      triggerDirectionalSlide(this.wiseDerivationEl, dir);
+      triggerDirectionalSlide(this.wisePhpSubEl, dir);
+      // If user is currently tracing Wise in the Theater, sync the Theater to the newly slid tier
+      if (this.theater.getSelectedSourceId() === prevActive) {
+        this.theater.selectSource(id, false);
+      }
+    });
+
+    this.paypalSlider = new TierSliderSwitch('paypal', 'Select PayPal markup tier', (id, dir) => {
+      const prevActive = this.uiState.activePaypalTierId;
+      this.uiState.activePaypalTierId = id;
+      this.saveUiState();
+      this.recalculate(false);
+      triggerDirectionalSlide(this.paypalDerivationEl, dir);
+      triggerDirectionalSlide(this.paypalPhpSubEl, dir);
+      if (this.theater.getSelectedSourceId() === prevActive) {
+        this.theater.selectSource(id, false);
+      }
+    });
+
     this.theater = new RoundingTheater(() => this.highlightInspectedSlips());
     this.theater.setMotionSpeed(this.motionSpeed);
     this.comparisonPanel = new ComparisonPanel();
@@ -348,17 +414,52 @@ class KaraChinaApp {
         </aside>
 
         <div class="desk-stage" id="desk-stage">
-          <section class="channel-section" id="wise-section" aria-label="Wise quotations">
+          <section class="channel-section" id="wise-section" aria-label="Wise quotation">
             <div class="section-bar">
               <div class="section-title-wrap">
                 ${WISE_LOGO_SVG}
               </div>
               <span class="section-rule-note">(PHP + Tier Fee) × live PHP→USD · Cascade Round</span>
             </div>
-            <div class="wise-grid" id="wise-grid"></div>
+
+            <article class="quote-slip" id="wise-slip">
+              <div class="quote-slip-top">
+                <div class="slip-header-meta">
+                  <div class="quote-slip-title">
+                    <span id="wise-tier-label">Standard</span>
+                    <span class="tier-tag wise" id="wise-tier-tag">+₱300</span>
+                  </div>
+                  <span class="delta-stamp" id="wise-delta-stamp">+$0.00</span>
+                </div>
+                <div id="wise-slider-mount"></div>
+              </div>
+
+              <div class="quote-slip-main">
+                <div class="single-card-grid">
+                  <div class="quote-figure-block">
+                    <div class="quote-final-amount">
+                      <span class="quote-currency-prefix">$</span>
+                      <span id="wise-roller-mount"></span>
+                      <span class="quote-currency-suffix">USD</span>
+                    </div>
+                    <div class="quote-php-subtext" id="wise-php-sub">≈ ₱0.00 PHP</div>
+                  </div>
+                  <div class="derivation-strip" id="wise-derivation"></div>
+                </div>
+              </div>
+
+              <div class="quote-slip-actions">
+                <button type="button" class="trace-trigger-btn" id="wise-trace-btn">
+                  Trace Rounding Steps →
+                </button>
+                <button type="button" class="copy-mini-btn" id="wise-copy-btn">
+                  Copy USD
+                </button>
+              </div>
+            </article>
           </section>
 
-          <section class="channel-section" id="paypal-section" aria-label="PayPal quotations">
+          <section class="channel-section" id="paypal-section" aria-label="PayPal quotation">
             <div class="section-bar">
               <div class="section-title-wrap">
                 ${PAYPAL_LOGO_SVG}
@@ -366,7 +467,18 @@ class KaraChinaApp {
               <span class="section-rule-note" id="paypal-rule-heading">(PHP + Tier Fee) ÷ 60 + Official PayPal Fee · Cascade Round</span>
             </div>
 
-            <div class="paypal-ribbon-slip">
+            <article class="quote-slip" id="paypal-slip">
+              <div class="quote-slip-top">
+                <div class="slip-header-meta">
+                  <div class="quote-slip-title">
+                    <span id="paypal-tier-label">Standard</span>
+                    <span class="tier-tag paypal" id="paypal-tier-tag">+₱300</span>
+                  </div>
+                  <span class="delta-stamp" id="paypal-delta-stamp">+$0.00</span>
+                </div>
+                <div id="paypal-slider-mount"></div>
+              </div>
+
               <div class="paypal-controls-bar">
                 <div class="preset-pills" id="paypal-presets"></div>
                 <div class="mode-tabs" role="group" aria-label="PayPal fee calculation mode">
@@ -374,9 +486,30 @@ class KaraChinaApp {
                   <button type="button" class="mode-tab" id="pp-mode-addon">Direct +Fee</button>
                 </div>
               </div>
-            </div>
 
-            <div class="wise-grid" id="paypal-grid"></div>
+              <div class="quote-slip-main">
+                <div class="single-card-grid">
+                  <div class="quote-figure-block">
+                    <div class="quote-final-amount">
+                      <span class="quote-currency-prefix">$</span>
+                      <span id="paypal-roller-mount"></span>
+                      <span class="quote-currency-suffix">USD</span>
+                    </div>
+                    <div class="quote-php-subtext" id="paypal-php-sub">≈ ₱0.00 PHP</div>
+                  </div>
+                  <div class="derivation-strip" id="paypal-derivation"></div>
+                </div>
+              </div>
+
+              <div class="quote-slip-actions">
+                <button type="button" class="trace-trigger-btn" id="paypal-trace-btn">
+                  Trace Rounding Steps →
+                </button>
+                <button type="button" class="copy-mini-btn" id="paypal-copy-btn">
+                  Copy USD
+                </button>
+              </div>
+            </article>
           </section>
         </div>
       </main>
@@ -384,12 +517,17 @@ class KaraChinaApp {
       <div class="toast-banner" id="toast-banner" role="status" aria-live="polite"></div>
     `;
 
-    // Mount theater, comparison panel, and variations drawer
+    // Mount theater, comparison panel, sliders, rollers, and variations drawer
     const stage = this.root.querySelector('#desk-stage')!;
     stage.appendChild(this.theater.el);
     stage.appendChild(this.comparisonPanel.el);
     this.root.appendChild(this.drawer.backdropEl);
     this.root.appendChild(this.drawer.panelEl);
+
+    this.root.querySelector('#wise-slider-mount')!.appendChild(this.wiseSlider.el);
+    this.root.querySelector('#paypal-slider-mount')!.appendChild(this.paypalSlider.el);
+    this.root.querySelector('#wise-roller-mount')!.appendChild(this.wiseRoller.el);
+    this.root.querySelector('#paypal-roller-mount')!.appendChild(this.paypalRoller.el);
 
     // Grab DOM refs
     this.tickerCnyPhpEl = this.root.querySelector('#ticker-cny-php')!;
@@ -412,12 +550,27 @@ class KaraChinaApp {
     this.baseUsdEl = this.root.querySelector('#base-usd-val')!;
     this.baseUsdRateEl = this.root.querySelector('#base-usd-rate')!;
     this.fxSourceEl = this.root.querySelector('#fx-source-meta')!;
-    this.wiseGridEl = this.root.querySelector('#wise-grid')!;
-    this.paypalGridEl = this.root.querySelector('#paypal-grid')!;
+
+    this.wiseSlipEl = this.root.querySelector('#wise-slip')!;
+    this.wiseTierLabelEl = this.root.querySelector('#wise-tier-label')!;
+    this.wiseTierTagEl = this.root.querySelector('#wise-tier-tag')!;
+    this.wiseDeltaEl = this.root.querySelector('#wise-delta-stamp')!;
+    this.wisePhpSubEl = this.root.querySelector('#wise-php-sub')!;
+    this.wiseDerivationEl = this.root.querySelector('#wise-derivation')!;
+    this.wiseTraceBtnEl = this.root.querySelector('#wise-trace-btn')!;
+
+    this.paypalSlipEl = this.root.querySelector('#paypal-slip')!;
+    this.paypalTierLabelEl = this.root.querySelector('#paypal-tier-label')!;
+    this.paypalTierTagEl = this.root.querySelector('#paypal-tier-tag')!;
+    this.paypalDeltaEl = this.root.querySelector('#paypal-delta-stamp')!;
+    this.paypalPhpSubEl = this.root.querySelector('#paypal-php-sub')!;
+    this.paypalDerivationEl = this.root.querySelector('#paypal-derivation')!;
+    this.paypalTraceBtnEl = this.root.querySelector('#paypal-trace-btn')!;
     this.paypalPresetsEl = this.root.querySelector('#paypal-presets')!;
     this.paypalModeGrossEl = this.root.querySelector('#pp-mode-gross')!;
     this.paypalModeAddEl = this.root.querySelector('#pp-mode-addon')!;
     this.paypalRuleHeadingEl = this.root.querySelector('#paypal-rule-heading')!;
+
     this.toastEl = this.root.querySelector('#toast-banner')!;
 
     // Initialize input value & mode
@@ -493,6 +646,39 @@ class KaraChinaApp {
       this.settings.paypalFeeMode = 'direct_addon';
       this.saveSettings();
       this.recalculate(true);
+    });
+
+    this.wiseTraceBtnEl.addEventListener('click', () => {
+      this.theater.selectSource(this.uiState.activeWiseTierId, true);
+    });
+
+    this.root.querySelector('#wise-copy-btn')!.addEventListener('click', () => {
+      const out = this.computeOutput();
+      const active =
+        out.wiseOutputs.find((w) => w.id === this.uiState.activeWiseTierId) ?? out.wiseOutputs[0];
+      if (active) {
+        this.copyToClipboard(
+          `$${active.rounding.final.toFixed(2)} USD (≈ ₱${formatNumberWithCommas(active.finalUsdInPhp)})`,
+          `Copied Wise +₱${active.markupPhp} quote`
+        );
+      }
+    });
+
+    this.paypalTraceBtnEl.addEventListener('click', () => {
+      this.theater.selectSource(this.uiState.activePaypalTierId, true);
+    });
+
+    this.root.querySelector('#paypal-copy-btn')!.addEventListener('click', () => {
+      const out = this.computeOutput();
+      const active =
+        out.paypalOutputs.find((p) => p.id === this.uiState.activePaypalTierId) ??
+        out.paypalOutputs[0];
+      if (active) {
+        this.copyToClipboard(
+          `$${active.rounding.final.toFixed(2)} USD (≈ ₱${formatNumberWithCommas(active.finalUsdInPhp)})`,
+          `Copied PayPal +₱${active.markupPhp} quote`
+        );
+      }
     });
 
     this.root.querySelector('#copy-quote-btn')!.addEventListener('click', () => {
@@ -687,136 +873,29 @@ class KaraChinaApp {
     }, 350);
   }
 
-  private ensureWiseCardsStructure(out: CalculationOutput): void {
-    const expectedIds = out.wiseOutputs.map((w) => w.id).join(',');
-    if (this.wiseGridEl.dataset.tierIds === expectedIds) return;
-
-    this.wiseGridEl.dataset.tierIds = expectedIds;
-    this.wiseGridEl.innerHTML = '';
-    this.wiseRollers.clear();
-
-    for (const tier of out.wiseOutputs) {
-      const slip = document.createElement('article');
-      slip.className = 'quote-slip';
-      slip.dataset.sourceId = tier.id;
-      slip.innerHTML = `
-        <div class="quote-slip-top">
-          <div class="quote-slip-title">
-            <span class="wise-card-label"></span>
-            <span class="tier-tag wise wise-card-tag"></span>
-          </div>
-          <span class="delta-stamp wise-card-delta">+$0.00</span>
-        </div>
-        <div class="quote-slip-main">
-          <div class="quote-figure-block">
-            <div class="quote-final-amount">
-              <span class="quote-currency-prefix">$</span>
-              <span class="wise-roller-mount"></span>
-              <span class="quote-currency-suffix">USD</span>
-            </div>
-            <div class="quote-php-subtext wise-php-sub">≈ ₱0.00 PHP</div>
-          </div>
-          <div class="derivation-strip wise-derivation"></div>
-        </div>
-        <div class="quote-slip-actions">
-          <button type="button" class="trace-trigger-btn card-trace-btn">Trace Rounding →</button>
-          <button type="button" class="copy-mini-btn wise-copy-btn">Copy USD</button>
-        </div>
-      `;
-
-      const roller = new DigitRoller('0.00');
-      this.wiseRollers.set(tier.id, roller);
-      slip.querySelector('.wise-roller-mount')!.appendChild(roller.el);
-
-      slip.querySelector('.card-trace-btn')!.addEventListener('click', () => {
-        this.theater.selectSource(tier.id, true);
-      });
-
-      slip.querySelector('.wise-copy-btn')!.addEventListener('click', () => {
-        const latest = this.computeOutput().wiseOutputs.find((w) => w.id === tier.id);
-        if (latest) {
-          this.copyToClipboard(
-            `$${latest.rounding.final.toFixed(2)} USD (≈ ₱${formatNumberWithCommas(latest.finalUsdInPhp)})`,
-            `Copied Wise +₱${latest.markupPhp} quote`
-          );
-        }
-      });
-
-      this.wiseGridEl.appendChild(slip);
-    }
-  }
-
-  private ensurePayPalCardsStructure(out: CalculationOutput): void {
-    const expectedIds = out.paypalOutputs.map((p) => p.id).join(',');
-    if (this.paypalGridEl.dataset.tierIds === expectedIds) return;
-
-    this.paypalGridEl.dataset.tierIds = expectedIds;
-    this.paypalGridEl.innerHTML = '';
-    this.paypalRollers.clear();
-
-    for (const tier of out.paypalOutputs) {
-      const slip = document.createElement('article');
-      slip.className = 'quote-slip';
-      slip.dataset.sourceId = tier.id;
-      slip.innerHTML = `
-        <div class="quote-slip-top">
-          <div class="quote-slip-title">
-            <span class="pp-card-label"></span>
-            <span class="tier-tag paypal pp-card-tag"></span>
-          </div>
-          <span class="delta-stamp pp-card-delta">+$0.00</span>
-        </div>
-        <div class="quote-slip-main">
-          <div class="quote-figure-block">
-            <div class="quote-final-amount">
-              <span class="quote-currency-prefix">$</span>
-              <span class="pp-roller-mount"></span>
-              <span class="quote-currency-suffix">USD</span>
-            </div>
-            <div class="quote-php-subtext pp-php-sub">≈ ₱0.00 PHP</div>
-          </div>
-          <div class="derivation-strip pp-derivation"></div>
-        </div>
-        <div class="quote-slip-actions">
-          <button type="button" class="trace-trigger-btn card-trace-btn">Trace Rounding →</button>
-          <button type="button" class="copy-mini-btn pp-copy-btn">Copy USD</button>
-        </div>
-      `;
-
-      const roller = new DigitRoller('0.00');
-      this.paypalRollers.set(tier.id, roller);
-      slip.querySelector('.pp-roller-mount')!.appendChild(roller.el);
-
-      slip.querySelector('.card-trace-btn')!.addEventListener('click', () => {
-        this.theater.selectSource(tier.id, true);
-      });
-
-      slip.querySelector('.pp-copy-btn')!.addEventListener('click', () => {
-        const latest = this.computeOutput().paypalOutputs.find((p) => p.id === tier.id);
-        if (latest) {
-          this.copyToClipboard(
-            `$${latest.rounding.final.toFixed(2)} USD (≈ ₱${formatNumberWithCommas(latest.finalUsdInPhp)})`,
-            `Copied PayPal +₱${latest.markupPhp} quote`
-          );
-        }
-      });
-
-      this.paypalGridEl.appendChild(slip);
-    }
-  }
-
   private highlightInspectedSlips(): void {
     const inspected = this.theater.getSelectedSourceId();
-    this.root.querySelectorAll<HTMLElement>('.quote-slip[data-source-id]').forEach((slip) => {
-      const isTarget = slip.dataset.sourceId === inspected;
-      slip.classList.toggle('is-inspected', isTarget);
-      slip.querySelector('.card-trace-btn')?.classList.toggle('is-active', isTarget);
-    });
+    const isWise = inspected === this.uiState.activeWiseTierId;
+    const isPaypal = inspected === this.uiState.activePaypalTierId;
+
+    this.wiseSlipEl.classList.toggle('is-inspected', isWise);
+    this.wiseTraceBtnEl.classList.toggle('is-active', isWise);
+
+    this.paypalSlipEl.classList.toggle('is-inspected', isPaypal);
+    this.paypalTraceBtnEl.classList.toggle('is-active', isPaypal);
   }
 
   private recalculate(fetchWiseLive: boolean): void {
     const out = this.computeOutput();
     const usdToPhp = this.rates.phpToUsd > 0 ? 1 / this.rates.phpToUsd : 58;
+
+    // Ensure selected tier IDs always exist (e.g. after editing custom tiers in Variations)
+    if (!out.wiseOutputs.some((w) => w.id === this.uiState.activeWiseTierId)) {
+      this.uiState.activeWiseTierId = out.wiseOutputs[0]?.id ?? '';
+    }
+    if (!out.paypalOutputs.some((p) => p.id === this.uiState.activePaypalTierId)) {
+      this.uiState.activePaypalTierId = out.paypalOutputs[0]?.id ?? '';
+    }
 
     // 1. Update masthead FX ticker
     this.tickerCnyPhpEl.textContent = `₱${this.rates.cnyToPhp.toFixed(4)}`;
@@ -848,83 +927,87 @@ class KaraChinaApp {
       : ` · ${updatedTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
     this.fxSourceEl.textContent = `${this.rates.source}${timeLabel}`;
 
-    // 4. Wise quotation slips (+₱300 & +₱500)
-    this.ensureWiseCardsStructure(out);
-    for (const tier of out.wiseOutputs) {
-      const slip = this.wiseGridEl.querySelector<HTMLElement>(`[data-source-id="${tier.id}"]`);
-      if (!slip) continue;
+    // 4. Wise single active slip + gliding slider (+₱300 / +₱500 / +₱1,000)
+    this.wiseSlider.sync(
+      out.wiseOutputs.map((w) => ({ id: w.id, label: w.label, markupPhp: w.markupPhp })),
+      this.uiState.activeWiseTierId
+    );
+    const activeWise =
+      out.wiseOutputs.find((w) => w.id === this.uiState.activeWiseTierId) ?? out.wiseOutputs[0];
+    if (activeWise) {
+      this.wiseTierLabelEl.textContent = activeWise.label;
+      this.wiseTierTagEl.textContent = `+₱${activeWise.markupPhp.toLocaleString('en-US')}`;
 
-      slip.querySelector('.wise-card-label')!.textContent = tier.label;
-      slip.querySelector('.wise-card-tag')!.textContent = `+₱${tier.markupPhp}`;
+      const deltaSign = activeWise.rounding.delta >= 0 ? '+' : '-';
+      this.wiseDeltaEl.textContent = `${deltaSign}$${Math.abs(activeWise.rounding.delta).toFixed(2)} round`;
+      this.wiseDeltaEl.classList.toggle('is-neutral', Math.abs(activeWise.rounding.delta) < 0.005);
 
-      const deltaEl = slip.querySelector('.wise-card-delta')!;
-      const deltaSign = tier.rounding.delta >= 0 ? '+' : '-';
-      deltaEl.textContent = `${deltaSign}$${Math.abs(tier.rounding.delta).toFixed(2)} round`;
-      deltaEl.classList.toggle('is-neutral', Math.abs(tier.rounding.delta) < 0.005);
+      this.wiseRoller.setValue(formatNumberWithCommas(activeWise.rounding.final));
 
-      const roller = this.wiseRollers.get(tier.id);
-      roller?.setValue(formatNumberWithCommas(tier.rounding.final));
+      this.wisePhpSubEl.innerHTML =
+        `≈ <strong>₱${formatNumberWithCommas(activeWise.finalUsdInPhp)} PHP</strong> <span>(at live ₱${usdToPhp.toFixed(2)}/$)</span>`;
 
-      slip.querySelector('.wise-php-sub')!.innerHTML =
-        `≈ <strong>₱${formatNumberWithCommas(tier.finalUsdInPhp)} PHP</strong> <span>(at live ₱${usdToPhp.toFixed(2)}/$)</span>`;
-
-      slip.querySelector('.wise-derivation')!.innerHTML = `
+      this.wiseDerivationEl.innerHTML = `
         <div class="derivation-line">
           <span>PHP + Markup</span>
-          <strong>₱${formatNumberWithCommas(out.rawPhp)} + ₱${tier.markupPhp} = ₱${formatNumberWithCommas(tier.totalPhp)}</strong>
+          <strong>₱${formatNumberWithCommas(out.rawPhp)} + ₱${activeWise.markupPhp.toLocaleString('en-US')} = ₱${formatNumberWithCommas(activeWise.totalPhp)}</strong>
         </div>
         <div class="derivation-line">
           <span>Original Exact USD</span>
-          <strong>$${formatExactDecimal(tier.rawUsd, 4)}</strong>
+          <strong>$${formatExactDecimal(activeWise.rawUsd, 4)}</strong>
         </div>
         <div class="derivation-line">
           <span>Cascade Rule</span>
-          <strong>${tier.rounding.tierLabel.split('·')[1]?.trim() ?? 'Cascade'}</strong>
+          <strong>${activeWise.rounding.tierLabel.split('·')[1]?.trim() ?? 'Cascade'}</strong>
         </div>
       `;
     }
 
-    // 5. PayPal quotation slips (+₱300 & +₱500, ÷60 + official PayPal fee)
+    // 5. PayPal single active slip + gliding slider (+₱300 / +₱500 / +₱1,000)
     this.renderPayPalPresetButtons();
     this.paypalModeGrossEl.classList.toggle('is-active', this.settings.paypalFeeMode === 'gross_up');
     this.paypalModeAddEl.classList.toggle('is-active', this.settings.paypalFeeMode === 'direct_addon');
     this.paypalRuleHeadingEl.textContent = `(PHP + Tier Fee) ÷ ${out.paypalActiveFee.divisor} + ${out.paypalActiveFee.percent}%${out.paypalActiveFee.fixedUsd > 0 ? ` + $${out.paypalActiveFee.fixedUsd.toFixed(2)}` : ''} · Cascade Round`;
 
-    this.ensurePayPalCardsStructure(out);
-    for (const tier of out.paypalOutputs) {
-      const slip = this.paypalGridEl.querySelector<HTMLElement>(`[data-source-id="${tier.id}"]`);
-      if (!slip) continue;
+    this.paypalSlider.sync(
+      out.paypalOutputs.map((p) => ({ id: p.id, label: p.label, markupPhp: p.markupPhp })),
+      this.uiState.activePaypalTierId
+    );
+    const activePaypal =
+      out.paypalOutputs.find((p) => p.id === this.uiState.activePaypalTierId) ??
+      out.paypalOutputs[0];
+    if (activePaypal) {
+      this.paypalTierLabelEl.textContent = activePaypal.label;
+      this.paypalTierTagEl.textContent = `+₱${activePaypal.markupPhp.toLocaleString('en-US')}`;
 
-      slip.querySelector('.pp-card-label')!.textContent = tier.label;
-      slip.querySelector('.pp-card-tag')!.textContent = `+₱${tier.markupPhp}`;
+      const ppSign = activePaypal.rounding.delta >= 0 ? '+' : '-';
+      this.paypalDeltaEl.textContent = `${ppSign}$${Math.abs(activePaypal.rounding.delta).toFixed(2)} round`;
+      this.paypalDeltaEl.classList.toggle(
+        'is-neutral',
+        Math.abs(activePaypal.rounding.delta) < 0.005
+      );
 
-      const deltaEl = slip.querySelector('.pp-card-delta')!;
-      const deltaSign = tier.rounding.delta >= 0 ? '+' : '-';
-      deltaEl.textContent = `${deltaSign}$${Math.abs(tier.rounding.delta).toFixed(2)} round`;
-      deltaEl.classList.toggle('is-neutral', Math.abs(tier.rounding.delta) < 0.005);
+      this.paypalRoller.setValue(formatNumberWithCommas(activePaypal.rounding.final));
 
-      const roller = this.paypalRollers.get(tier.id);
-      roller?.setValue(formatNumberWithCommas(tier.rounding.final));
+      this.paypalPhpSubEl.innerHTML =
+        `≈ <strong>₱${formatNumberWithCommas(activePaypal.finalUsdInPhp)} PHP</strong> <span>(₱${formatNumberWithCommas(activePaypal.finalUsdInPhpAtDivisor)} @ ÷${activePaypal.divisor})</span>`;
 
-      slip.querySelector('.pp-php-sub')!.innerHTML =
-        `≈ <strong>₱${formatNumberWithCommas(tier.finalUsdInPhp)} PHP</strong> <span>(₱${formatNumberWithCommas(tier.finalUsdInPhpAtDivisor)} @ ÷${tier.divisor})</span>`;
-
-      slip.querySelector('.pp-derivation')!.innerHTML = `
+      this.paypalDerivationEl.innerHTML = `
         <div class="derivation-line">
           <span>PHP + Markup</span>
-          <strong>₱${formatNumberWithCommas(out.rawPhp)} + ₱${tier.markupPhp} = ₱${formatNumberWithCommas(tier.totalPhp)}</strong>
+          <strong>₱${formatNumberWithCommas(out.rawPhp)} + ₱${activePaypal.markupPhp.toLocaleString('en-US')} = ₱${formatNumberWithCommas(activePaypal.totalPhp)}</strong>
         </div>
         <div class="derivation-line">
-          <span>Fixed Rate (÷ ${tier.divisor})</span>
-          <strong>$${formatExactDecimal(tier.baseUsd, 4)} USD</strong>
+          <span>Fixed Rate (÷ ${activePaypal.divisor})</span>
+          <strong>$${formatExactDecimal(activePaypal.baseUsd, 4)} USD</strong>
         </div>
         <div class="derivation-line">
-          <span>PayPal Fee (${tier.feeMode === 'gross_up' ? 'Gross-Up' : 'Add-On'})</span>
-          <strong>+$${formatExactDecimal(tier.feeAmountUsd, 4)} USD</strong>
+          <span>PayPal Fee (${activePaypal.feeMode === 'gross_up' ? 'Gross-Up' : 'Add-On'})</span>
+          <strong>+$${formatExactDecimal(activePaypal.feeAmountUsd, 4)} USD</strong>
         </div>
         <div class="derivation-line">
           <span>Original Exact USD</span>
-          <strong>$${formatExactDecimal(tier.rawTotalUsd, 4)} USD</strong>
+          <strong>$${formatExactDecimal(activePaypal.rawTotalUsd, 4)} USD</strong>
         </div>
       `;
     }
@@ -933,13 +1016,13 @@ class KaraChinaApp {
     const theaterSources = [
       ...out.wiseOutputs.map((w) => ({
         id: w.id,
-        label: `Wise +₱${w.markupPhp}`,
+        label: `Wise +₱${w.markupPhp.toLocaleString('en-US')}`,
         currencyPrefix: '$',
         rounding: w.rounding,
       })),
       ...out.paypalOutputs.map((p) => ({
         id: p.id,
-        label: `PayPal +₱${p.markupPhp}`,
+        label: `PayPal +₱${p.markupPhp.toLocaleString('en-US')}`,
         currencyPrefix: '$',
         rounding: p.rounding,
       })),
