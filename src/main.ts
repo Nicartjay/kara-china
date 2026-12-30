@@ -366,7 +366,7 @@ class KaraChinaApp {
         </aside>
 
         <div class="workspace-right">
-          <article class="m3-card" id="wise-card" aria-label="Wise quote">
+          <article class="m3-card m3-card-wise" id="wise-card" aria-label="Wise quote">
             <div class="card-header">
               ${WISE_LOGO_SVG}
               <div id="wise-slider-mount"></div>
@@ -407,7 +407,7 @@ class KaraChinaApp {
             </details>
           </article>
 
-          <article class="m3-card" id="paypal-card" aria-label="PayPal quote">
+          <article class="m3-card m3-card-paypal" id="paypal-card" aria-label="PayPal quote">
             <div class="card-header">
               ${PAYPAL_LOGO_SVG}
               <div id="paypal-slider-mount"></div>

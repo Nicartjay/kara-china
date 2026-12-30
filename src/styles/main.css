@@ -807,31 +807,22 @@ button {
 }
 
 /* --------------------------------------------------------------------------
-   Official Wise & PayPal Brand Logos
+   Official Wise & PayPal Vector Logos & Brand-Colorized Cards
    -------------------------------------------------------------------------- */
 .brand-logo {
   display: inline-flex;
   align-items: center;
-  gap: 0.48rem;
   line-height: 1;
 }
 
-.brand-mark {
+.wise-official-svg {
   display: block;
-  flex-shrink: 0;
+  height: 23px;
+  width: auto;
 }
 
-.brand-wordmark {
-  display: block;
-  overflow: visible;
-}
-
-.brand-logo-wise {
-  color: #163300;
-}
-
-[data-theme='dark'] .brand-logo-wise {
-  color: #eceff2;
+.wise-official-svg .wise-svg-path {
+  fill: #163300;
 }
 
 .paypal-official-svg {
@@ -840,38 +831,375 @@ button {
   width: auto;
 }
 
-.paypal-official-svg .pp-word-pay,
-.paypal-official-svg .pp-mark-back {
-  fill: #253b80;
+/* Wise Card — Signature Wise Bright Green (#9FE870) + Deep Forest (#163300) */
+.m3-card-wise {
+  background: #9fe870;
+  color: #163300;
+  box-shadow: 0 2px 6px rgba(22, 51, 0, 0.08), 0 10px 26px -14px rgba(22, 51, 0, 0.25);
 }
 
-.paypal-official-svg .pp-word-pal,
-.paypal-official-svg .pp-mark-front {
-  fill: #179bd7;
+.m3-card-wise .quote-final-amount {
+  color: #163300;
 }
 
-.paypal-official-svg .pp-mark-deep {
-  fill: #222d65;
+.m3-card-wise .quote-currency-prefix,
+.m3-card-wise .quote-currency-suffix {
+  color: rgba(22, 51, 0, 0.65);
 }
 
-[data-theme='dark'] .paypal-official-svg .pp-word-pay {
-  fill: #eceff2;
+.m3-card-wise .quote-php-subtext {
+  color: rgba(22, 51, 0, 0.78);
 }
 
-[data-theme='dark'] .paypal-official-svg .pp-word-pal {
-  fill: #38b6ff;
+.m3-card-wise .quote-php-subtext strong {
+  color: #163300;
 }
 
-[data-theme='dark'] .paypal-official-svg .pp-mark-back {
-  fill: #4f94f0;
+.m3-card-wise .tier-slider {
+  background: rgba(22, 51, 0, 0.12);
 }
 
-[data-theme='dark'] .paypal-official-svg .pp-mark-front {
-  fill: #7ccbff;
+.m3-card-wise .tier-slider-thumb {
+  background: #163300;
 }
 
-[data-theme='dark'] .paypal-official-svg .pp-mark-deep {
-  fill: #2563eb;
+.m3-card-wise .tier-slider-btn {
+  color: rgba(22, 51, 0, 0.8);
+}
+
+.m3-card-wise .tier-slider-btn:hover:not(.is-active) {
+  color: #163300;
+}
+
+.m3-card-wise .tier-slider-btn.is-active {
+  color: #9fe870;
+}
+
+.m3-card-wise .tonal-btn {
+  background: rgba(22, 51, 0, 0.11);
+  color: #163300;
+}
+
+.m3-card-wise .tonal-btn:hover {
+  background: rgba(22, 51, 0, 0.18);
+  color: #163300;
+}
+
+.m3-card-wise .math-details {
+  background: rgba(22, 51, 0, 0.09);
+}
+
+.m3-card-wise .math-summary {
+  color: #163300;
+}
+
+.m3-card-wise .math-summary:hover {
+  background: rgba(22, 51, 0, 0.14);
+}
+
+.m3-card-wise .math-chevron {
+  color: rgba(22, 51, 0, 0.7);
+}
+
+.m3-card-wise .raw-delta-chip {
+  background: #163300;
+  color: #9fe870;
+}
+
+.m3-card-wise .math-body {
+  border-top-color: rgba(22, 51, 0, 0.15);
+}
+
+.m3-card-wise .math-row span {
+  color: rgba(22, 51, 0, 0.72);
+}
+
+.m3-card-wise .math-row strong {
+  color: #163300;
+}
+
+.m3-card-wise .step-pills-row {
+  border-top-color: rgba(22, 51, 0, 0.22);
+}
+
+.m3-card-wise .step-chip {
+  background: rgba(255, 255, 255, 0.55);
+  color: #163300;
+}
+
+.m3-card-wise .step-chip b {
+  color: #163300;
+}
+
+/* Wise Card — Dark Mode (Deep Forest #163300 + Bright Green #9FE870 Accents) */
+[data-theme='dark'] .m3-card-wise {
+  background: #142c07;
+  color: #ecfccb;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4), 0 12px 28px -14px rgba(0, 0, 0, 0.65);
+}
+
+[data-theme='dark'] .m3-card-wise .wise-official-svg .wise-svg-path {
+  fill: #9fe870;
+}
+
+[data-theme='dark'] .m3-card-wise .quote-final-amount {
+  color: #f7fee7;
+}
+
+[data-theme='dark'] .m3-card-wise .quote-currency-prefix,
+[data-theme='dark'] .m3-card-wise .quote-currency-suffix {
+  color: rgba(236, 252, 203, 0.65);
+}
+
+[data-theme='dark'] .m3-card-wise .quote-php-subtext {
+  color: rgba(236, 252, 203, 0.78);
+}
+
+[data-theme='dark'] .m3-card-wise .quote-php-subtext strong {
+  color: #9fe870;
+}
+
+[data-theme='dark'] .m3-card-wise .tier-slider {
+  background: rgba(159, 232, 112, 0.12);
+}
+
+[data-theme='dark'] .m3-card-wise .tier-slider-thumb {
+  background: #9fe870;
+}
+
+[data-theme='dark'] .m3-card-wise .tier-slider-btn {
+  color: rgba(236, 252, 203, 0.78);
+}
+
+[data-theme='dark'] .m3-card-wise .tier-slider-btn:hover:not(.is-active) {
+  color: #f7fee7;
+}
+
+[data-theme='dark'] .m3-card-wise .tier-slider-btn.is-active {
+  color: #163300;
+}
+
+[data-theme='dark'] .m3-card-wise .tonal-btn {
+  background: rgba(159, 232, 112, 0.14);
+  color: #ecfccb;
+}
+
+[data-theme='dark'] .m3-card-wise .tonal-btn:hover {
+  background: rgba(159, 232, 112, 0.24);
+  color: #ffffff;
+}
+
+[data-theme='dark'] .m3-card-wise .math-details {
+  background: rgba(159, 232, 112, 0.09);
+}
+
+[data-theme='dark'] .m3-card-wise .math-summary {
+  color: #ecfccb;
+}
+
+[data-theme='dark'] .m3-card-wise .math-summary:hover {
+  background: rgba(159, 232, 112, 0.14);
+}
+
+[data-theme='dark'] .m3-card-wise .math-chevron {
+  color: rgba(159, 232, 112, 0.8);
+}
+
+[data-theme='dark'] .m3-card-wise .raw-delta-chip {
+  background: #9fe870;
+  color: #163300;
+}
+
+[data-theme='dark'] .m3-card-wise .math-body {
+  border-top-color: rgba(159, 232, 112, 0.16);
+}
+
+[data-theme='dark'] .m3-card-wise .math-row span {
+  color: rgba(236, 252, 203, 0.68);
+}
+
+[data-theme='dark'] .m3-card-wise .math-row strong {
+  color: #f7fee7;
+}
+
+[data-theme='dark'] .m3-card-wise .step-pills-row {
+  border-top-color: rgba(159, 232, 112, 0.2);
+}
+
+[data-theme='dark'] .m3-card-wise .step-chip {
+  background: rgba(159, 232, 112, 0.14);
+  color: #ecfccb;
+}
+
+[data-theme='dark'] .m3-card-wise .step-chip b {
+  color: #9fe870;
+}
+
+/* PayPal Card — Signature PayPal Royal Blue (#003087) + White & Sky Cyan */
+.m3-card-paypal {
+  background: #003087;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 48, 135, 0.18), 0 12px 28px -14px rgba(0, 48, 135, 0.42);
+}
+
+.m3-card-paypal .paypal-official-svg .pp-word-pay {
+  fill: #ffffff;
+}
+
+.m3-card-paypal .paypal-official-svg .pp-word-pal {
+  fill: #5cc8ff;
+}
+
+.m3-card-paypal .paypal-official-svg .pp-mark-back {
+  fill: #ffffff;
+}
+
+.m3-card-paypal .paypal-official-svg .pp-mark-front {
+  fill: #5cc8ff;
+}
+
+.m3-card-paypal .paypal-official-svg .pp-mark-deep {
+  fill: #1b6fe5;
+}
+
+.m3-card-paypal .quote-final-amount {
+  color: #ffffff;
+}
+
+.m3-card-paypal .quote-currency-prefix,
+.m3-card-paypal .quote-currency-suffix {
+  color: rgba(255, 255, 255, 0.68);
+}
+
+.m3-card-paypal .quote-php-subtext {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.m3-card-paypal .quote-php-subtext strong {
+  color: #ffffff;
+}
+
+.m3-card-paypal .tier-slider {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.m3-card-paypal .tier-slider-thumb {
+  background: #ffffff;
+}
+
+.m3-card-paypal .tier-slider-btn {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.m3-card-paypal .tier-slider-btn:hover:not(.is-active) {
+  color: #ffffff;
+}
+
+.m3-card-paypal .tier-slider-btn.is-active {
+  color: #003087;
+}
+
+.m3-card-paypal .m3-select {
+  background-color: rgba(255, 255, 255, 0.14);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  color: #ffffff;
+}
+
+.m3-card-paypal .m3-select:hover {
+  background-color: rgba(255, 255, 255, 0.22);
+}
+
+.m3-card-paypal .m3-select option {
+  background: #0b2458;
+  color: #ffffff;
+}
+
+.m3-card-paypal .seg-pills {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.m3-card-paypal .seg-pill {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.m3-card-paypal .seg-pill.is-active {
+  background: #ffffff;
+  color: #003087;
+}
+
+.m3-card-paypal .tonal-btn {
+  background: rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+}
+
+.m3-card-paypal .tonal-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+.m3-card-paypal .math-details {
+  background: rgba(255, 255, 255, 0.11);
+}
+
+.m3-card-paypal .math-summary {
+  color: rgba(255, 255, 255, 0.94);
+}
+
+.m3-card-paypal .math-summary:hover {
+  background: rgba(255, 255, 255, 0.17);
+}
+
+.m3-card-paypal .math-chevron {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.m3-card-paypal .raw-delta-chip {
+  background: #5cc8ff;
+  color: #002366;
+}
+
+.m3-card-paypal .math-body {
+  border-top-color: rgba(255, 255, 255, 0.16);
+}
+
+.m3-card-paypal .math-row span {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.m3-card-paypal .math-row strong {
+  color: #ffffff;
+}
+
+.m3-card-paypal .step-pills-row {
+  border-top-color: rgba(255, 255, 255, 0.22);
+}
+
+.m3-card-paypal .step-chip {
+  background: rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+}
+
+.m3-card-paypal .step-chip b {
+  color: #7cd8ff;
+}
+
+/* PayPal Card — Dark Mode (Deep PayPal Midnight Navy #0C234B) */
+[data-theme='dark'] .m3-card-paypal {
+  background: #0c234b;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.42), 0 12px 28px -14px rgba(0, 0, 0, 0.7);
+}
+
+[data-theme='dark'] .m3-card-paypal .tier-slider-thumb {
+  background: #5cc8ff;
+}
+
+[data-theme='dark'] .m3-card-paypal .tier-slider-btn.is-active {
+  color: #061836;
+}
+
+[data-theme='dark'] .m3-card-paypal .seg-pill.is-active {
+  background: #5cc8ff;
+  color: #061836;
 }
 
 /* --------------------------------------------------------------------------
