@@ -44,8 +44,8 @@ export class VariationsDrawer {
     this.panelEl.setAttribute('aria-label', 'Calculation Variations and Calibration');
     this.panelEl.innerHTML = `
       <div class="drawer-head">
-        <h2 class="drawer-title">Variations &amp; Calibration</h2>
-        <button type="button" class="tool-btn" id="drawer-close-btn">Close</button>
+        <h2 class="drawer-title">Settings &amp; Variations</h2>
+        <button type="button" class="tonal-btn" id="drawer-close-btn">Done</button>
       </div>
       <div class="drawer-body" id="drawer-body"></div>
     `;
@@ -127,7 +127,7 @@ export class VariationsDrawer {
 
     this.bodyEl.innerHTML = `
       <div class="settings-group">
-        <span class="micro-label">CNY Threshold Surcharge</span>
+        <span class="section-label">CNY Threshold Surcharge</span>
         <label class="settings-row">
           <span>Enable automatic surcharge above threshold</span>
           <input type="checkbox" id="cfg-surcharge-enabled" ${this.settings.surchargeEnabled ? 'checked' : ''} />
@@ -146,52 +146,49 @@ export class VariationsDrawer {
 
       <div class="settings-group">
         <div class="settings-row">
-          <span class="micro-label">Wise PHP Markup Tiers</span>
-          <button type="button" class="link-btn" id="cfg-add-wise-tier">+ Add Variation</button>
+          <span class="section-label">Wise PHP Markup Tiers</span>
+          <button type="button" class="text-btn" id="cfg-add-wise-tier">+ Add Tier</button>
         </div>
         <div class="custom-tier-list" id="cfg-wise-tier-list"></div>
       </div>
 
       <div class="settings-group">
         <div class="settings-row">
-          <span class="micro-label">PayPal PHP Markup Tiers</span>
-          <button type="button" class="link-btn" id="cfg-add-paypal-tier">+ Add Variation</button>
+          <span class="section-label">PayPal PHP Markup Tiers</span>
+          <button type="button" class="text-btn" id="cfg-add-paypal-tier">+ Add Tier</button>
         </div>
         <div class="custom-tier-list" id="cfg-paypal-tier-list"></div>
       </div>
 
       <div class="settings-group">
-        <span class="micro-label">PayPal Calibration</span>
+        <span class="section-label">PayPal Calibration</span>
         <div class="settings-grid-2">
           <label class="field-label">
             PHP → USD Divisor (default 60)
             <input type="number" id="cfg-pp-divisor" class="field-input mono" step="0.5" min="1" value="${this.settings.paypalDivisor}" />
           </label>
           <label class="field-label">
-            Official PayPal FX Spread (%)
-            <input type="number" id="cfg-pp-spread" class="field-input mono" step="0.1" min="0" max="20" value="${this.settings.officialPaypalSpreadPercent}" />
+            Custom Fee (%)
+            <input type="number" id="cfg-pp-custom-pct" class="field-input mono" step="0.01" min="0" value="${this.settings.paypalCustomPercent}" />
           </label>
         </div>
 
-        <label class="settings-row" style="margin-top:0.35rem;">
+        <label class="settings-row" style="margin-top:0.25rem;">
           <span>Use Custom PayPal Fee Override</span>
           <input type="checkbox" id="cfg-pp-custom" ${this.settings.paypalUseCustom ? 'checked' : ''} />
         </label>
         <div class="settings-grid-2">
           <label class="field-label">
-            Custom Fee (%)
-            <input type="number" id="cfg-pp-custom-pct" class="field-input mono" step="0.01" min="0" value="${this.settings.paypalCustomPercent}" />
-          </label>
-          <label class="field-label">
             Custom Fixed ($)
             <input type="number" id="cfg-pp-custom-fixed" class="field-input mono" step="0.01" min="0" value="${this.settings.paypalCustomFixedUsd}" />
           </label>
+          <div></div>
         </div>
       </div>
 
       <div class="settings-group">
         <div class="settings-row">
-          <span class="micro-label">Live Forex Override</span>
+          <span class="section-label">Live Forex Override</span>
           <span class="mono" style="font-size:0.72rem;color:var(--ink-muted);">${this.rates.isManual ? 'LOCKED MANUAL' : this.rates.source}</span>
         </div>
         <div class="settings-grid-2">
@@ -205,13 +202,13 @@ export class VariationsDrawer {
           </label>
         </div>
         <div style="display:flex;gap:0.5rem;margin-top:0.25rem;">
-          <button type="button" class="tool-btn is-primary" id="cfg-apply-rates" style="flex:1;justify-content:center;">Pin Manual Rates</button>
-          <button type="button" class="tool-btn" id="cfg-resume-live">Resume Live FX</button>
+          <button type="button" class="tonal-btn is-filled" id="cfg-apply-rates" style="flex:1;">Pin Manual Rates</button>
+          <button type="button" class="tonal-btn" id="cfg-resume-live">Resume Live</button>
         </div>
       </div>
 
       <div style="display:flex;justify-content:space-between;align-items:center;padding-top:0.25rem;">
-        <button type="button" class="link-btn" id="cfg-reset-defaults">Reset All Defaults</button>
+        <button type="button" class="text-btn" id="cfg-reset-defaults">Reset All Defaults</button>
         <span class="mono" style="font-size:0.7rem;color:var(--ink-muted);">Saved locally</span>
       </div>
     `;
@@ -273,13 +270,6 @@ export class VariationsDrawer {
       const val = Number((e.target as HTMLInputElement).value);
       if (Number.isFinite(val) && val >= 1) {
         this.settings.paypalDivisor = val;
-        this.emitSettings();
-      }
-    });
-    this.bodyEl.querySelector('#cfg-pp-spread')!.addEventListener('input', (e) => {
-      const val = Number((e.target as HTMLInputElement).value);
-      if (Number.isFinite(val) && val >= 0 && val <= 25) {
-        this.settings.officialPaypalSpreadPercent = val;
         this.emitSettings();
       }
     });

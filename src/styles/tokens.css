@@ -1,91 +1,101 @@
 :root,
 [data-theme='light'] {
   color-scheme: light;
-  --bg-canvas: #f6f3ec;
-  --bg-surface: #fffdf9;
-  --bg-inset: #efeae0;
-  --bg-hover: #e7e1d4;
 
-  --ink-primary: #181614;
-  --ink-secondary: #47413b;
-  --ink-muted: #6b635a;
-  --ink-faint: #968d82;
+  /* Material Design 3 Tonal Surface Roles */
+  --bg-canvas: #f5f7f8;
+  --bg-surface: #ffffff;
+  --bg-inset: #eef1f4;
+  --bg-hover: #e4e9ee;
 
-  --border-rule: #ddd6c9;
-  --border-strong: #b8afa0;
-  --border-ink: #181614;
+  --ink-primary: #181c20;
+  --ink-secondary: #434b53;
+  --ink-muted: #646e78;
+  --ink-faint: #98a2ac;
 
-  --accent-carry: #c83e2b;
-  --accent-carry-soft: rgba(200, 62, 43, 0.1);
-  --accent-carry-border: rgba(200, 62, 43, 0.35);
+  --border-rule: #e2e6eb;
+  --border-strong: #c8d0d8;
 
-  --accent-wise: #1b5e43;
-  --accent-wise-soft: rgba(27, 94, 67, 0.09);
+  /* Material Tonal Accents */
+  --accent-primary: #0f766e;
+  --accent-primary-soft: #e6f4f1;
 
-  --accent-paypal: #1f4e8c;
-  --accent-paypal-soft: rgba(31, 78, 140, 0.09);
+  --accent-carry: #b45309;
+  --accent-carry-soft: #fef3c7;
+  --accent-carry-border: #f59e0b;
 
-  --accent-hold: #55606e;
-  --accent-hold-soft: rgba(85, 96, 110, 0.1);
+  --accent-wise: #166534;
+  --accent-wise-soft: #e7f6ec;
 
-  --shadow-slip: 0 1px 0 rgba(24, 22, 20, 0.06), 0 8px 24px -16px rgba(24, 22, 20, 0.16);
-  --grain-opacity: 0.032;
+  --accent-paypal: #005ea6;
+  --accent-paypal-soft: #e7f1fb;
+
+  --accent-hold: #52606d;
+  --accent-hold-soft: #eef2f6;
+
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 4px 14px -6px rgba(16, 24, 40, 0.08);
+  --shadow-thumb: 0 1px 3px rgba(16, 24, 40, 0.16), 0 1px 2px rgba(16, 24, 40, 0.08);
 }
 
 [data-theme='dark'] {
   color-scheme: dark;
-  --bg-canvas: #111315;
-  --bg-surface: #171a1e;
-  --bg-inset: #1f2329;
-  --bg-hover: #262b33;
 
-  --ink-primary: #f2efe9;
-  --ink-secondary: #c6c0b7;
-  --ink-muted: #8e887e;
-  --ink-faint: #635f59;
+  --bg-canvas: #101316;
+  --bg-surface: #181c20;
+  --bg-inset: #22272d;
+  --bg-hover: #2b3138;
 
-  --border-rule: #292e36;
-  --border-strong: #454d59;
-  --border-ink: #f2efe9;
+  --ink-primary: #eceff2;
+  --ink-secondary: #c1c8d0;
+  --ink-muted: #8b949e;
+  --ink-faint: #5c6570;
 
-  --accent-carry: #e09f3e;
-  --accent-carry-soft: rgba(224, 159, 62, 0.14);
-  --accent-carry-border: rgba(224, 159, 62, 0.45);
+  --border-rule: #282e35;
+  --border-strong: #3d4650;
 
-  --accent-wise: #34a878;
-  --accent-wise-soft: rgba(52, 168, 120, 0.12);
+  --accent-primary: #2dd4bf;
+  --accent-primary-soft: rgba(45, 212, 191, 0.14);
 
-  --accent-paypal: #5a93d8;
-  --accent-paypal-soft: rgba(90, 147, 216, 0.12);
+  --accent-carry: #fbbf24;
+  --accent-carry-soft: rgba(251, 191, 36, 0.14);
+  --accent-carry-border: rgba(251, 191, 36, 0.4);
 
-  --accent-hold: #8d99a8;
-  --accent-hold-soft: rgba(141, 153, 168, 0.14);
+  --accent-wise: #22c55e;
+  --accent-wise-soft: rgba(34, 197, 94, 0.14);
 
-  --shadow-slip: 0 1px 0 rgba(0, 0, 0, 0.35), 0 12px 32px -18px rgba(0, 0, 0, 0.65);
-  --grain-opacity: 0.04;
+  --accent-paypal: #3894e8;
+  --accent-paypal-soft: rgba(56, 148, 232, 0.16);
+
+  --accent-hold: #9aa5b1;
+  --accent-hold-soft: rgba(154, 165, 177, 0.14);
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px -12px rgba(0, 0, 0, 0.55);
+  --shadow-thumb: 0 2px 6px rgba(0, 0, 0, 0.35);
 }
 
 :root {
-  --font-display: 'Instrument Serif', Georgia, 'Times New Roman', serif;
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --radius-xs: 2px;
-  --radius-sm: 4px;
-  --radius-md: 6px;
+  /* Material Design 3 Shape Scale */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 9999px;
 
-  --ease-mechanical: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-snap: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Material Expressive Emphasized Easing */
+  --ease-mechanical: cubic-bezier(0.2, 0, 0, 1);
+  --ease-snap: cubic-bezier(0.05, 0.7, 0.1, 1);
 
-  --drum-duration: 380ms;
-  --caliper-duration: 320ms;
+  --drum-duration: 360ms;
+  --caliper-duration: 280ms;
   --ui-duration: 180ms;
 }
 
 [data-motion='snappy'] {
-  --drum-duration: 190ms;
-  --caliper-duration: 170ms;
-  --ui-duration: 120ms;
+  --drum-duration: 180ms;
+  --caliper-duration: 150ms;
+  --ui-duration: 110ms;
 }
 
 [data-motion='instant'] {

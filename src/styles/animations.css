@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Mechanical Rolling Digit Drums, Caliper Reticle & Derivation Motion
+   Mechanical Rolling Digit Drums & Material Expressive Motion
    ========================================================================== */
 
 .digit-roller {
@@ -15,10 +15,6 @@
   height: 1.15em;
   overflow: hidden;
   vertical-align: bottom;
-  border-radius: 2px;
-  transition: background-color var(--caliper-duration) var(--ease-mechanical),
-    color var(--caliper-duration) var(--ease-mechanical),
-    box-shadow var(--caliper-duration) var(--ease-mechanical);
 }
 
 .digit-slot.is-static {
@@ -49,96 +45,23 @@
   user-select: none;
 }
 
-/* Active Caliper Target States inside Rounding Proof Theater */
-.digit-slot.is-target-carry {
-  background: var(--accent-carry-soft);
-  color: var(--accent-carry);
-  box-shadow: inset 0 -2px 0 var(--accent-carry), inset 0 2px 0 var(--accent-carry);
-  animation: caliperPulse 460ms var(--ease-mechanical);
-}
-
-.digit-slot.is-target-hold {
-  background: var(--accent-hold-soft);
-  color: var(--accent-hold);
-  box-shadow: inset 0 -2px 0 var(--accent-hold);
-}
-
-.digit-slot.is-target-ceil {
-  background: var(--accent-carry-soft);
-  color: var(--accent-carry);
-  box-shadow: inset 0 -2px 0 var(--accent-carry), inset 0 2px 0 var(--accent-carry);
-  animation: ceilVault 500ms var(--ease-mechanical);
-}
-
-.digit-slot.is-settled-final {
-  color: var(--accent-wise);
-  transition: color 240ms ease;
-}
-
-@keyframes caliperPulse {
-  0% {
-    transform: translateY(0) scale(1);
-  }
-  35% {
-    transform: translateY(-2px) scale(1.06);
-  }
-  100% {
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes ceilVault {
-  0% {
-    transform: translateY(2px);
-  }
-  45% {
-    transform: translateY(-3px);
-  }
-  100% {
-    transform: translateY(0);
-  }
-}
-
-/* Subtle ledger waterfall reveal */
-@keyframes slipEnter {
+@keyframes cardFadeUp {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translate3d(0, 8px, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
-.desk-stage > .channel-section {
-  animation: slipEnter 320ms var(--ease-mechanical) both;
+.m3-card {
+  animation: cardFadeUp 280ms var(--ease-mechanical) both;
 }
 
-.desk-stage > .channel-section:nth-child(2) {
-  animation-delay: 50ms;
-}
-
-.desk-stage > .channel-section:nth-child(3) {
-  animation-delay: 100ms;
-}
-
-.desk-stage > .channel-section:nth-child(4) {
-  animation-delay: 150ms;
-}
-
-/* Spin for live FX refresh button */
-@keyframes spinOnce {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.is-spinning svg {
-  animation: spinOnce 650ms linear infinite;
+.workspace-right > .m3-card:nth-child(2) {
+  animation-delay: 55ms;
 }
 
 @keyframes tierSlideRight {
@@ -173,11 +96,10 @@
 
 @media (prefers-reduced-motion: reduce) {
   .digit-reel,
-  .digit-slot,
   .tier-slider-thumb,
   .anim-slide-right,
   .anim-slide-left,
-  .desk-stage > .channel-section,
+  .m3-card,
   .drawer-panel {
     animation: none !important;
     transition: none !important;
