@@ -834,36 +834,44 @@ button {
   color: #eceff2;
 }
 
-.brand-mark-paypal .pp-back {
-  fill: #003087;
+.paypal-official-svg {
+  display: block;
+  height: 26px;
+  width: auto;
 }
 
-.brand-mark-paypal .pp-front {
-  fill: #0070ba;
+.paypal-official-svg .pp-word-pay,
+.paypal-official-svg .pp-mark-back {
+  fill: #253b80;
 }
 
-.brand-wordmark-paypal .pp-word-pay {
-  fill: #003087;
+.paypal-official-svg .pp-word-pal,
+.paypal-official-svg .pp-mark-front {
+  fill: #179bd7;
 }
 
-.brand-wordmark-paypal .pp-word-pal {
-  fill: #0070ba;
+.paypal-official-svg .pp-mark-deep {
+  fill: #222d65;
 }
 
-[data-theme='dark'] .brand-mark-paypal .pp-back {
-  fill: #4e8fe8;
-}
-
-[data-theme='dark'] .brand-mark-paypal .pp-front {
-  fill: #7cc4ff;
-}
-
-[data-theme='dark'] .brand-wordmark-paypal .pp-word-pay {
+[data-theme='dark'] .paypal-official-svg .pp-word-pay {
   fill: #eceff2;
 }
 
-[data-theme='dark'] .brand-wordmark-paypal .pp-word-pal {
-  fill: #6ab0ff;
+[data-theme='dark'] .paypal-official-svg .pp-word-pal {
+  fill: #38b6ff;
+}
+
+[data-theme='dark'] .paypal-official-svg .pp-mark-back {
+  fill: #4f94f0;
+}
+
+[data-theme='dark'] .paypal-official-svg .pp-mark-front {
+  fill: #7ccbff;
+}
+
+[data-theme='dark'] .paypal-official-svg .pp-mark-deep {
+  fill: #2563eb;
 }
 
 /* --------------------------------------------------------------------------
