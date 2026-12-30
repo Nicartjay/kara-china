@@ -1,4 +1,5 @@
 import type { CalculationOutput } from '../core/calculator';
+import { PAYPAL_MARK_SVG, WISE_MARK_SVG } from './BrandLogos';
 import { formatNumberWithCommas } from './DigitRoller';
 
 function formatSignedUsd(diff: number): { text: string; cls: string } {
@@ -28,7 +29,7 @@ export class ComparisonPanel {
       <div class="section-bar">
         <div class="section-title-wrap">
           <span class="section-kicker wise" aria-hidden="true"></span>
-          <h2 class="section-heading">Official Wise &amp; PayPal Comparison</h2>
+          <h2 class="section-heading">Official Conversion Comparison</h2>
         </div>
         <span class="section-rule-note" id="comparison-meta-note">Live Benchmark</span>
       </div>
@@ -41,7 +42,7 @@ export class ComparisonPanel {
                 <th>Channel / Conversion Method</th>
                 <th class="num-col">Effective Rate (₱ / $1)</th>
                 <th class="num-col">Provider Fee</th>
-                <th class="num-col">Total USD</th>
+                <th class="num-col">Total USD (PHP Eq.)</th>
                 <th class="num-col">Margin vs Official</th>
               </tr>
             </thead>
@@ -57,10 +58,9 @@ export class ComparisonPanel {
 
   public render(output: CalculationOutput): void {
     const cmp = output.comparison;
-    const wise200 = output.wiseOutputs[0];
-    const wise500 = output.wiseOutputs[1];
+    const usdToPhp = cmp.midMarketUsdToPhp;
 
-    this.noteEl.textContent = `Target ₱${formatNumberWithCommas(cmp.targetPhp)} · Mid-Market ₱${cmp.midMarketUsdToPhp.toFixed(2)}/$`;
+    this.noteEl.textContent = `Target ₱${formatNumberWithCommas(cmp.targetPhp)} · Mid-Market ₱${usdToPhp.toFixed(2)}/$`;
 
     if (output.inputCny <= 0) {
       this.tbodyEl.innerHTML = `
@@ -73,10 +73,6 @@ export class ComparisonPanel {
       return;
     }
 
-    const diffW200 = formatSignedUsd(cmp.wise.diffVsWise200Usd);
-    const diffW500 = formatSignedUsd(cmp.wise.diffVsWise500Usd);
-    const diffPp = formatSignedUsd(cmp.paypal.diffVsCustomPaypalUsd);
-
     const rows: string[] = [
       `
       <tr>
@@ -84,9 +80,12 @@ export class ComparisonPanel {
           <div class="provider-name">Mid-Market Live FX</div>
           <div class="provider-sub">Zero-fee interbank baseline</div>
         </td>
-        <td class="num-col">₱${cmp.midMarketUsdToPhp.toFixed(4)}</td>
+        <td class="num-col">₱${usdToPhp.toFixed(4)}</td>
         <td class="num-col">$0.00</td>
-        <td class="num-col"><strong>$${cmp.midMarketCostUsd.toFixed(2)}</strong></td>
+        <td class="num-col">
+          <strong>$${cmp.midMarketCostUsd.toFixed(2)}</strong>
+          <div class="table-php-sub">≈ ₱${formatNumberWithCommas(cmp.midMarketCostUsd * usdToPhp)}</div>
+        </td>
         <td class="num-col" style="color:var(--ink-muted);">Baseline</td>
       </tr>
       `,
@@ -94,45 +93,38 @@ export class ComparisonPanel {
       <tr>
         <td>
           <div class="provider-name">
-            Official Wise Transfer
+            <span class="table-brand-icon">${WISE_MARK_SVG}</span>
+            <span>Official Wise Transfer</span>
             <span class="live-tag">${cmp.wise.isLiveApi ? 'LIVE API' : 'MODEL'}</span>
           </div>
           <div class="provider-sub">${cmp.wise.sourceLabel} · ${cmp.wise.payInMethod} (${cmp.wise.estimatedDelivery})</div>
         </td>
         <td class="num-col">₱${cmp.wise.rateUsdToPhp.toFixed(4)}</td>
         <td class="num-col">$${cmp.wise.feeUsd.toFixed(2)}</td>
-        <td class="num-col"><strong>$${cmp.wise.totalUsd.toFixed(2)}</strong></td>
+        <td class="num-col">
+          <strong>$${cmp.wise.totalUsd.toFixed(2)}</strong>
+          <div class="table-php-sub">≈ ₱${formatNumberWithCommas(cmp.wise.totalUsd * usdToPhp)}</div>
+        </td>
         <td class="num-col" style="color:var(--ink-muted);">Wise Benchmark</td>
       </tr>
       `,
     ];
 
-    if (wise200) {
+    for (const w of output.wiseOutputs) {
+      const diff = formatSignedUsd(w.rounding.final - cmp.wise.totalUsd);
       rows.push(`
       <tr>
         <td>
-          <div class="provider-name">Your Quote · ${wise200.label} (+₱${wise200.markupPhp})</div>
-          <div class="provider-sub">Raw $${wise200.rawUsd.toFixed(4)} → Rounded $${wise200.rounding.final.toFixed(2)}</div>
+          <div class="provider-name">Your Quote · Wise ${w.label} (+₱${w.markupPhp})</div>
+          <div class="provider-sub">Raw $${w.rawUsd.toFixed(4)} → Rounded $${w.rounding.final.toFixed(2)}</div>
         </td>
-        <td class="num-col">₱${wise200.effectivePhpPerUsd.toFixed(2)}</td>
-        <td class="num-col">+₱${wise200.markupPhp}</td>
-        <td class="num-col"><strong>$${wise200.rounding.final.toFixed(2)}</strong></td>
-        <td class="num-col ${diffW200.cls}">${diffW200.text} vs Wise</td>
-      </tr>
-      `);
-    }
-
-    if (wise500) {
-      rows.push(`
-      <tr>
-        <td>
-          <div class="provider-name">Your Quote · ${wise500.label} (+₱${wise500.markupPhp})</div>
-          <div class="provider-sub">Raw $${wise500.rawUsd.toFixed(4)} → Rounded $${wise500.rounding.final.toFixed(2)}</div>
+        <td class="num-col">₱${w.effectivePhpPerUsd.toFixed(2)}</td>
+        <td class="num-col">+₱${w.markupPhp}</td>
+        <td class="num-col">
+          <strong>$${w.rounding.final.toFixed(2)}</strong>
+          <div class="table-php-sub">≈ ₱${formatNumberWithCommas(w.finalUsdInPhp)}</div>
         </td>
-        <td class="num-col">₱${wise500.effectivePhpPerUsd.toFixed(2)}</td>
-        <td class="num-col">+₱${wise500.markupPhp}</td>
-        <td class="num-col"><strong>$${wise500.rounding.final.toFixed(2)}</strong></td>
-        <td class="num-col ${diffW500.cls}">${diffW500.text} vs Wise</td>
+        <td class="num-col ${diff.cls}">${diff.text} vs Wise</td>
       </tr>
       `);
     }
@@ -140,25 +132,40 @@ export class ComparisonPanel {
     rows.push(`
       <tr>
         <td>
-          <div class="provider-name">Official PayPal Conversion</div>
-          <div class="provider-sub">Mid-market minus ${cmp.paypal.spreadPercent.toFixed(1)}% FX spread + ${output.paypal.feePercent}% + $${output.paypal.feeFixedUsd.toFixed(2)}</div>
+          <div class="provider-name">
+            <span class="table-brand-icon">${PAYPAL_MARK_SVG}</span>
+            <span>Official PayPal Conversion</span>
+          </div>
+          <div class="provider-sub">Mid-market minus ${cmp.paypal.spreadPercent.toFixed(1)}% FX spread + ${output.paypalActiveFee.percent}%${output.paypalActiveFee.fixedUsd > 0 ? ` + $${output.paypalActiveFee.fixedUsd.toFixed(2)}` : ''}</div>
         </td>
         <td class="num-col">₱${cmp.paypal.effectiveRateUsdToPhp.toFixed(4)}</td>
         <td class="num-col">$${cmp.paypal.feeUsd.toFixed(2)}</td>
-        <td class="num-col"><strong>$${cmp.paypal.totalUsd.toFixed(2)}</strong></td>
+        <td class="num-col">
+          <strong>$${cmp.paypal.totalUsd.toFixed(2)}</strong>
+          <div class="table-php-sub">≈ ₱${formatNumberWithCommas(cmp.paypal.totalUsd * usdToPhp)}</div>
+        </td>
         <td class="num-col" style="color:var(--ink-muted);">PayPal Benchmark</td>
       </tr>
+    `);
+
+    for (const p of output.paypalOutputs) {
+      const diff = formatSignedUsd(p.rounding.final - cmp.paypal.totalUsd);
+      rows.push(`
       <tr>
         <td>
-          <div class="provider-name">Your Quote · PayPal (÷ ${output.paypal.divisor} + Fee)</div>
-          <div class="provider-sub">Raw $${output.paypal.rawTotalUsd.toFixed(4)} → Rounded $${output.paypal.rounding.final.toFixed(2)}</div>
+          <div class="provider-name">Your Quote · PayPal ${p.label} (+₱${p.markupPhp}, ÷${p.divisor})</div>
+          <div class="provider-sub">Raw $${p.rawTotalUsd.toFixed(4)} → Rounded $${p.rounding.final.toFixed(2)}</div>
         </td>
-        <td class="num-col">₱${output.paypal.effectivePhpPerUsd.toFixed(2)}</td>
-        <td class="num-col">$${output.paypal.feeAmountUsd.toFixed(2)}</td>
-        <td class="num-col"><strong>$${output.paypal.rounding.final.toFixed(2)}</strong></td>
-        <td class="num-col ${diffPp.cls}">${diffPp.text} vs PayPal</td>
+        <td class="num-col">₱${p.effectivePhpPerUsd.toFixed(2)}</td>
+        <td class="num-col">+₱${p.markupPhp} &amp; $${p.feeAmountUsd.toFixed(2)}</td>
+        <td class="num-col">
+          <strong>$${p.rounding.final.toFixed(2)}</strong>
+          <div class="table-php-sub">≈ ₱${formatNumberWithCommas(p.finalUsdInPhp)}</div>
+        </td>
+        <td class="num-col ${diff.cls}">${diff.text} vs PayPal</td>
       </tr>
-    `);
+      `);
+    }
 
     this.tbodyEl.innerHTML = rows.join('');
   }

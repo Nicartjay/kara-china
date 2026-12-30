@@ -23,6 +23,8 @@ export class RoundingTheater {
   private calloutNoteEl!: HTMLSpanElement;
   private origValEl!: HTMLElement;
   private finalValEl!: HTMLElement;
+  private phpEqRowEl!: HTMLElement;
+  private phpEqValEl!: HTMLElement;
   private deltaValEl!: HTMLElement;
   private tierBadgeEl!: HTMLSpanElement;
   private sourcesEl!: HTMLDivElement;
@@ -30,8 +32,9 @@ export class RoundingTheater {
   private sandboxInputEl!: HTMLInputElement;
 
   private sources: TheaterSourceOption[] = [];
-  private selectedSourceId = 'wise-200';
+  private selectedSourceId = 'wise-300';
   private sandboxValue: number | null = null;
+  private usdToPhpRate = 58.2;
   private activeRounding: RoundingResult = cascadeRound(145.45);
   private activePrefix = '$';
   private timers: number[] = [];
@@ -94,6 +97,10 @@ export class RoundingTheater {
                 <span>Rounded Output</span>
                 <strong id="theater-final-val">$0.00</strong>
               </div>
+              <div class="proof-pair" id="theater-php-eq-row">
+                <span>In PHP (Live)</span>
+                <strong id="theater-php-eq-val">≈ ₱0.00</strong>
+              </div>
               <div class="proof-pair">
                 <span>Rounding Delta</span>
                 <strong id="theater-delta-val">+$0.00</strong>
@@ -136,6 +143,8 @@ export class RoundingTheater {
     this.calloutNoteEl = this.el.querySelector('#theater-callout-note')!;
     this.origValEl = this.el.querySelector('#theater-orig-val')!;
     this.finalValEl = this.el.querySelector('#theater-final-val')!;
+    this.phpEqRowEl = this.el.querySelector('#theater-php-eq-row')!;
+    this.phpEqValEl = this.el.querySelector('#theater-php-eq-val')!;
     this.deltaValEl = this.el.querySelector('#theater-delta-val')!;
     this.tierBadgeEl = this.el.querySelector('#theater-tier-badge')!;
     this.sourcesEl = this.el.querySelector('#theater-sources')!;
@@ -201,7 +210,10 @@ export class RoundingTheater {
     this.playSequence(true);
   }
 
-  public updateSources(sources: TheaterSourceOption[]): void {
+  public updateSources(sources: TheaterSourceOption[], usdToPhpRate?: number): void {
+    if (typeof usdToPhpRate === 'number' && usdToPhpRate > 0) {
+      this.usdToPhpRate = usdToPhpRate;
+    }
     this.sources = sources;
     if (
       this.selectedSourceId !== '__sandbox__' &&
@@ -212,6 +224,8 @@ export class RoundingTheater {
     this.renderSourcePills();
     if (this.sandboxValue === null) {
       this.syncActiveFromSources(false);
+    } else {
+      this.renderMetaAndTimeline();
     }
   }
 
@@ -254,6 +268,12 @@ export class RoundingTheater {
 
     this.origValEl.textContent = `${this.activePrefix}${formatExactDecimal(r.original, 4)}`;
     this.finalValEl.textContent = `${this.activePrefix}${r.final.toFixed(2)}`;
+    const isUsd = this.activePrefix === '$';
+    this.phpEqRowEl.hidden = !isUsd;
+    if (isUsd) {
+      const eqPhp = r.final * this.usdToPhpRate;
+      this.phpEqValEl.textContent = `≈ ₱${eqPhp.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
     const sign = r.delta >= 0 ? '+' : '-';
     this.deltaValEl.textContent = `${sign}${this.activePrefix}${Math.abs(r.delta).toFixed(2)}`;
 

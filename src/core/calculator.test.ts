@@ -88,7 +88,7 @@ describe('cascadeRound — 3-tier floor-safe cascading rounding', () => {
   });
 });
 
-describe('calculateQuotes — CNY surcharge, Wise tiers, PayPal /60 & official comparisons', () => {
+describe('calculateQuotes — CNY surcharge, Wise +300/+500, PayPal +300/+500 & PHP subtext', () => {
   it('does NOT apply +3% surcharge at exactly 200 CNY, and applies +3% above 200 CNY', () => {
     const at200 = calculateQuotes(200, SAMPLE_RATES, DEFAULT_SETTINGS);
     expect(at200.surchargeApplied).toBe(false);
@@ -99,32 +99,49 @@ describe('calculateQuotes — CNY surcharge, Wise tiers, PayPal /60 & official c
     expect(at201.adjustedCny).toBeCloseTo(207.03, 5);
   });
 
-  it('produces two Wise outputs (+200 PHP and +500 PHP) converted to USD and rounded', () => {
+  it('produces Wise +300 PHP and +500 PHP outputs with rounded USD and PHP subtext', () => {
     const out = calculateQuotes(300, SAMPLE_RATES, DEFAULT_SETTINGS);
     // 300 * 1.03 = 309 CNY -> * 8.1 = 2502.9 PHP
     expect(out.rawPhp).toBeCloseTo(2502.9, 4);
     expect(out.wiseOutputs).toHaveLength(2);
 
-    const w200 = out.wiseOutputs[0]!;
+    const w300 = out.wiseOutputs[0]!;
     const w500 = out.wiseOutputs[1]!;
 
-    expect(w200.totalPhp).toBeCloseTo(2702.9, 4);
-    expect(w200.rawUsd).toBeCloseTo(2702.9 / 58, 4); // 46.6017 -> 47
-    expect(w200.rounding.final).toBe(47);
+    expect(w300.markupPhp).toBe(300);
+    expect(w300.totalPhp).toBeCloseTo(2802.9, 4);
+    expect(w300.rawUsd).toBeCloseTo(2802.9 / 58, 4); // 48.3258 -> 48
+    expect(w300.rounding.final).toBe(48);
+    expect(w300.finalUsdInPhp).toBeCloseTo(48 * 58, 4);
 
+    expect(w500.markupPhp).toBe(500);
     expect(w500.totalPhp).toBeCloseTo(3002.9, 4);
     expect(w500.rawUsd).toBeCloseTo(3002.9 / 58, 4); // 51.7741 -> 52
     expect(w500.rounding.final).toBe(52);
+    expect(w500.finalUsdInPhp).toBeCloseTo(52 * 58, 4);
   });
 
-  it('always uses PHP / 60 for PayPal base USD and applies selected official fee preset', () => {
+  it('produces PayPal +300 PHP and +500 PHP outputs using PHP / 60 + official fee + PHP subtext', () => {
     const out = calculateQuotes(300, SAMPLE_RATES, DEFAULT_SETTINGS);
-    expect(out.paypal.baseUsd).toBeCloseTo(2502.9 / 60, 5);
+    expect(out.paypalOutputs).toHaveLength(2);
 
-    // Default preset: Goods & Services 4.39% + $0.49 in gross-up mode
-    const expectedRaw = (2502.9 / 60 + 0.49) / (1 - 0.0439);
-    expect(out.paypal.rawTotalUsd).toBeCloseTo(expectedRaw, 5);
-    expect(out.paypal.rounding.final).toBe(cascadeRound(expectedRaw).final);
+    const p300 = out.paypalOutputs[0]!;
+    const p500 = out.paypalOutputs[1]!;
+
+    expect(p300.markupPhp).toBe(300);
+    expect(p300.totalPhp).toBeCloseTo(2802.9, 4);
+    expect(p300.baseUsd).toBeCloseTo(2802.9 / 60, 5);
+    const expectedRaw300 = (2802.9 / 60 + 0.49) / (1 - 0.0439);
+    expect(p300.rawTotalUsd).toBeCloseTo(expectedRaw300, 5);
+    expect(p300.rounding.final).toBe(cascadeRound(expectedRaw300).final);
+    expect(p300.finalUsdInPhp).toBeCloseTo(p300.rounding.final * 58, 4);
+
+    expect(p500.markupPhp).toBe(500);
+    expect(p500.totalPhp).toBeCloseTo(3002.9, 4);
+    expect(p500.baseUsd).toBeCloseTo(3002.9 / 60, 5);
+    const expectedRaw500 = (3002.9 / 60 + 0.49) / (1 - 0.0439);
+    expect(p500.rawTotalUsd).toBeCloseTo(expectedRaw500, 5);
+    expect(p500.rounding.final).toBe(cascadeRound(expectedRaw500).final);
   });
 
   it('supports all 7 PayPal fee tiers from reference screenshot and Direct Add-on mode', () => {
@@ -136,9 +153,10 @@ describe('calculateQuotes — CNY surcharge, Wise tiers, PayPal /60 & official c
         paypalPresetId: preset.id,
         paypalFeeMode: 'direct_addon',
       });
-      const base = out.rawPhp / 60;
+      const p300 = out.paypalOutputs[0]!;
+      const base = (out.rawPhp + 300) / 60;
       const expected = base + base * (preset.percent / 100) + preset.fixedUsd;
-      expect(out.paypal.rawTotalUsd).toBeCloseTo(expected, 5);
+      expect(p300.rawTotalUsd).toBeCloseTo(expected, 5);
     }
   });
 

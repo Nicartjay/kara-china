@@ -1109,16 +1109,16 @@ button {
 .ledger-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.82rem;
+  font-size: 0.79rem;
 }
 
 .ledger-table th {
   text-align: left;
-  padding: 0.7rem 1rem;
+  padding: 0.65rem 0.72rem;
   font-family: var(--font-sans);
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--ink-muted);
   background: var(--bg-inset);
@@ -1127,7 +1127,7 @@ button {
 }
 
 .ledger-table td {
-  padding: 0.85rem 1rem;
+  padding: 0.75rem 0.72rem;
   border-bottom: 1px solid var(--border-rule);
   vertical-align: middle;
 }
@@ -1308,6 +1308,115 @@ button {
 .toast-banner.is-visible {
   opacity: 1;
   transform: translateY(0);
+}
+
+/* --------------------------------------------------------------------------
+   Official Wise & PayPal Brand Logos & USD-in-PHP Subtext
+   -------------------------------------------------------------------------- */
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  line-height: 1;
+}
+
+.brand-mark {
+  display: block;
+  flex-shrink: 0;
+}
+
+.brand-wordmark {
+  display: block;
+  overflow: visible;
+}
+
+.brand-logo-wise {
+  color: #163300;
+}
+
+[data-theme='dark'] .brand-logo-wise {
+  color: #f2efe9;
+}
+
+.brand-mark-paypal .pp-back {
+  fill: #003087;
+}
+
+.brand-mark-paypal .pp-front {
+  fill: #0070ba;
+}
+
+.brand-wordmark-paypal .pp-word-pay {
+  fill: #003087;
+}
+
+.brand-wordmark-paypal .pp-word-pal {
+  fill: #0070ba;
+}
+
+[data-theme='dark'] .brand-mark-paypal .pp-back {
+  fill: #4e8fe8;
+}
+
+[data-theme='dark'] .brand-mark-paypal .pp-front {
+  fill: #7cc4ff;
+}
+
+[data-theme='dark'] .brand-wordmark-paypal .pp-word-pay {
+  fill: #f2efe9;
+}
+
+[data-theme='dark'] .brand-wordmark-paypal .pp-word-pal {
+  fill: #6ab0ff;
+}
+
+.table-brand-icon {
+  display: inline-flex;
+  align-items: center;
+}
+
+.table-brand-icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.quote-figure-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.quote-php-subtext {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.quote-php-subtext strong {
+  color: var(--ink-secondary);
+  font-weight: 600;
+}
+
+.table-php-sub {
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+  margin-top: 0.12rem;
+}
+
+.paypal-ribbon-slip {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-rule);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-slip);
+}
+
+.paypal-ribbon-slip .paypal-controls-bar {
+  border-bottom: none;
+  border-radius: var(--radius-sm);
 }
 
 /* --------------------------------------------------------------------------

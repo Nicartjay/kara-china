@@ -2,6 +2,7 @@ import {
   DEFAULT_SETTINGS,
   type CalculatorSettings,
   type ForexRates,
+  type MarkupTierConfig,
 } from '../core/calculator';
 
 export interface VariationsDrawerCallbacks {
@@ -13,7 +14,8 @@ export interface VariationsDrawerCallbacks {
 /**
  * Slide-over Variations & Calibration Drawer for customizing:
  *  - CNY +3% surcharge threshold and rate
- *  - Wise PHP markup tiers (add custom tiers alongside +200 / +500)
+ *  - Wise PHP markup tiers (+300 / +500 + custom variations)
+ *  - PayPal PHP markup tiers (+300 / +500 + custom variations)
  *  - PayPal divisor (locked at 60 default), official FX spread %, custom PayPal fee
  *  - Manual FX rate lock / override
  */
@@ -81,6 +83,45 @@ export class VariationsDrawer {
     this.callbacks.onSettingsChange(structuredClone(this.settings));
   }
 
+  private bindTierEditor(
+    container: HTMLElement,
+    tiers: MarkupTierConfig[],
+    prefix: string
+  ): void {
+    tiers.forEach((tier, idx) => {
+      const row = document.createElement('div');
+      row.className = 'custom-tier-item';
+      row.innerHTML = `
+        <input type="text" class="field-input" value="${tier.label}" aria-label="${prefix} tier name" />
+        <input type="number" class="field-input mono" step="10" min="0" value="${tier.markupPhp}" aria-label="${prefix} markup PHP" />
+        <button type="button" class="icon-remove-btn" title="Remove tier" ${tiers.length <= 1 ? 'disabled' : ''}>×</button>
+      `;
+      const [nameInput, phpInput, rmBtn] = row.children as unknown as [
+        HTMLInputElement,
+        HTMLInputElement,
+        HTMLButtonElement,
+      ];
+      nameInput.addEventListener('input', () => {
+        tiers[idx]!.label = nameInput.value || `+₱${tier.markupPhp}`;
+        this.emitSettings();
+      });
+      phpInput.addEventListener('input', () => {
+        const val = Number(phpInput.value);
+        if (Number.isFinite(val) && val >= 0) {
+          tiers[idx]!.markupPhp = val;
+          this.emitSettings();
+        }
+      });
+      rmBtn.addEventListener('click', () => {
+        if (tiers.length <= 1) return;
+        tiers.splice(idx, 1);
+        this.emitSettings();
+        this.render();
+      });
+      container.appendChild(row);
+    });
+  }
+
   private render(): void {
     const usdToPhp = this.rates.phpToUsd > 0 ? 1 / this.rates.phpToUsd : 58;
 
@@ -106,9 +147,17 @@ export class VariationsDrawer {
       <div class="settings-group">
         <div class="settings-row">
           <span class="micro-label">Wise PHP Markup Tiers</span>
-          <button type="button" class="link-btn" id="cfg-add-tier">+ Add Variation</button>
+          <button type="button" class="link-btn" id="cfg-add-wise-tier">+ Add Variation</button>
         </div>
-        <div class="custom-tier-list" id="cfg-tier-list"></div>
+        <div class="custom-tier-list" id="cfg-wise-tier-list"></div>
+      </div>
+
+      <div class="settings-group">
+        <div class="settings-row">
+          <span class="micro-label">PayPal PHP Markup Tiers</span>
+          <button type="button" class="link-btn" id="cfg-add-paypal-tier">+ Add Variation</button>
+        </div>
+        <div class="custom-tier-list" id="cfg-paypal-tier-list"></div>
       </div>
 
       <div class="settings-group">
@@ -188,45 +237,32 @@ export class VariationsDrawer {
     });
 
     // Bind Wise tiers list
-    const tierList = this.bodyEl.querySelector('#cfg-tier-list')!;
-    this.settings.wiseTiers.forEach((tier, idx) => {
-      const row = document.createElement('div');
-      row.className = 'custom-tier-item';
-      row.innerHTML = `
-        <input type="text" class="field-input" value="${tier.label}" aria-label="Tier name" />
-        <input type="number" class="field-input mono" step="10" min="0" value="${tier.markupPhp}" aria-label="Markup PHP" />
-        <button type="button" class="icon-remove-btn" title="Remove tier" ${this.settings.wiseTiers.length <= 1 ? 'disabled' : ''}>×</button>
-      `;
-      const [nameInput, phpInput, rmBtn] = row.children as unknown as [
-        HTMLInputElement,
-        HTMLInputElement,
-        HTMLButtonElement,
-      ];
-      nameInput.addEventListener('input', () => {
-        this.settings.wiseTiers[idx]!.label = nameInput.value || `Wise +${tier.markupPhp}`;
-        this.emitSettings();
-      });
-      phpInput.addEventListener('input', () => {
-        const val = Number(phpInput.value);
-        if (Number.isFinite(val) && val >= 0) {
-          this.settings.wiseTiers[idx]!.markupPhp = val;
-          this.emitSettings();
-        }
-      });
-      rmBtn.addEventListener('click', () => {
-        if (this.settings.wiseTiers.length <= 1) return;
-        this.settings.wiseTiers.splice(idx, 1);
-        this.emitSettings();
-        this.render();
-      });
-      tierList.appendChild(row);
-    });
-
-    this.bodyEl.querySelector('#cfg-add-tier')!.addEventListener('click', () => {
+    this.bindTierEditor(
+      this.bodyEl.querySelector('#cfg-wise-tier-list')!,
+      this.settings.wiseTiers,
+      'Wise'
+    );
+    this.bodyEl.querySelector('#cfg-add-wise-tier')!.addEventListener('click', () => {
       this.settings.wiseTiers.push({
         id: `wise-custom-${Date.now()}`,
-        label: 'Wise Custom',
-        markupPhp: 300,
+        label: 'Custom',
+        markupPhp: 700,
+      });
+      this.emitSettings();
+      this.render();
+    });
+
+    // Bind PayPal tiers list
+    this.bindTierEditor(
+      this.bodyEl.querySelector('#cfg-paypal-tier-list')!,
+      this.settings.paypalTiers,
+      'PayPal'
+    );
+    this.bodyEl.querySelector('#cfg-add-paypal-tier')!.addEventListener('click', () => {
+      this.settings.paypalTiers.push({
+        id: `paypal-custom-${Date.now()}`,
+        label: 'Custom',
+        markupPhp: 700,
       });
       this.emitSettings();
       this.render();

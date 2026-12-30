@@ -87,12 +87,15 @@ export interface WiseOfficialQuote {
   source: string;
 }
 
-export interface WiseTierConfig {
+export interface MarkupTierConfig {
   id: string;
   label: string;
   markupPhp: number;
   isDefault?: boolean;
 }
+
+/** @deprecated Alias kept for clarity */
+export type WiseTierConfig = MarkupTierConfig;
 
 export interface BatchItem {
   id: string;
@@ -105,14 +108,15 @@ export interface CalculatorSettings {
   surchargeEnabled: boolean;
   surchargeThresholdCny: number;
   surchargePercent: number;
-  wiseTiers: WiseTierConfig[];
+  wiseTiers: MarkupTierConfig[];
+  paypalTiers: MarkupTierConfig[];
   paypalDivisor: number;
   paypalPresetId: string;
   paypalCustomPercent: number;
   paypalCustomFixedUsd: number;
   paypalUseCustom: boolean;
   paypalFeeMode: PayPalFeeMode;
-  officialPaypalSpreadPercent: number; // PayPal official FX conversion spread (typically 4.0% consumer / 3.0% balance)
+  officialPaypalSpreadPercent: number;
 }
 
 export const DEFAULT_SETTINGS: CalculatorSettings = {
@@ -120,8 +124,12 @@ export const DEFAULT_SETTINGS: CalculatorSettings = {
   surchargeThresholdCny: 200,
   surchargePercent: 3,
   wiseTiers: [
-    { id: 'wise-200', label: 'Wise Standard', markupPhp: 200, isDefault: true },
-    { id: 'wise-500', label: 'Wise Plus', markupPhp: 500, isDefault: true },
+    { id: 'wise-300', label: 'Standard', markupPhp: 300, isDefault: true },
+    { id: 'wise-500', label: 'Plus', markupPhp: 500, isDefault: true },
+  ],
+  paypalTiers: [
+    { id: 'paypal-300', label: 'Standard', markupPhp: 300, isDefault: true },
+    { id: 'paypal-500', label: 'Plus', markupPhp: 500, isDefault: true },
   ],
   paypalDivisor: 60,
   paypalPresetId: 'goods-services',
@@ -139,10 +147,15 @@ export interface WiseTierOutput {
   totalPhp: number;
   rawUsd: number;
   rounding: RoundingResult;
+  finalUsdInPhp: number;
   effectivePhpPerUsd: number;
 }
 
-export interface PayPalOutput {
+export interface PayPalTierOutput {
+  id: string;
+  label: string;
+  markupPhp: number;
+  totalPhp: number;
   divisor: number;
   baseUsd: number;
   feePercent: number;
@@ -152,6 +165,8 @@ export interface PayPalOutput {
   feeAmountUsd: number;
   rawTotalUsd: number;
   rounding: RoundingResult;
+  finalUsdInPhp: number;
+  finalUsdInPhpAtDivisor: number;
   effectivePhpPerUsd: number;
 }
 
@@ -165,8 +180,6 @@ export interface OfficialComparison {
     rateUsdToPhp: number;
     feeUsd: number;
     totalUsd: number;
-    diffVsWise200Usd: number;
-    diffVsWise500Usd: number;
     payInMethod: string;
     estimatedDelivery: string;
   };
@@ -176,7 +189,6 @@ export interface OfficialComparison {
     convertedBaseUsd: number;
     feeUsd: number;
     totalUsd: number;
-    diffVsCustomPaypalUsd: number;
   };
 }
 
@@ -188,8 +200,16 @@ export interface CalculationOutput {
   rawPhp: number;
   roundedPhp: RoundingResult;
   baseLiveUsd: number;
+  baseLiveUsdInPhp: number;
   wiseOutputs: WiseTierOutput[];
-  paypal: PayPalOutput;
+  paypalOutputs: PayPalTierOutput[];
+  paypalActiveFee: {
+    divisor: number;
+    percent: number;
+    fixedUsd: number;
+    label: string;
+    mode: PayPalFeeMode;
+  };
   comparison: OfficialComparison;
 }
 
@@ -297,8 +317,10 @@ export function calculateQuotes(
   const rawPhp = adjustedCny * rates.cnyToPhp;
   const roundedPhp = cascadeRound(rawPhp);
   const baseLiveUsd = rawPhp * rates.phpToUsd;
+  const midMarketUsdToPhp = rates.phpToUsd > 0 ? 1 / rates.phpToUsd : 58;
+  const baseLiveUsdInPhp = baseLiveUsd * midMarketUsdToPhp;
 
-  // 3. Wise outputs (+200 PHP, +500 PHP, and any custom tiers)
+  // 3. Wise outputs (+300 PHP, +500 PHP, and any custom tiers)
   const wiseOutputs: WiseTierOutput[] = settings.wiseTiers.map((tier) => {
     const totalPhp = inputCny > 0 ? rawPhp + tier.markupPhp : 0;
     const rawUsd = totalPhp * rates.phpToUsd;
@@ -310,39 +332,50 @@ export function calculateQuotes(
       totalPhp,
       rawUsd,
       rounding,
-      effectivePhpPerUsd:
-        rounding.final > 0 ? rawPhp / rounding.final : 0,
+      finalUsdInPhp: rounding.final * midMarketUsdToPhp,
+      effectivePhpPerUsd: rounding.final > 0 ? rawPhp / rounding.final : 0,
     };
   });
 
-  // 4. PayPal output (always PHP / 60 by default + official PayPal fee preset + cascading round)
+  // 4. PayPal outputs (+300 PHP, +500 PHP, and any custom tiers; always PHP / 60 + official PayPal fee + cascading round)
   const divisor = settings.paypalDivisor > 0 ? settings.paypalDivisor : 60;
-  const paypalBaseUsd = rawPhp / divisor;
   const activeFee = getActivePayPalFee(settings);
-  const { totalUsd: paypalRawTotal, feeUsd: paypalFeeUsd } = applyPayPalFee(
-    paypalBaseUsd,
-    activeFee.percent,
-    activeFee.fixedUsd,
-    settings.paypalFeeMode
-  );
-  const paypalRounding = cascadeRound(paypalRawTotal);
+  const paypalTiers =
+    settings.paypalTiers && settings.paypalTiers.length > 0
+      ? settings.paypalTiers
+      : DEFAULT_SETTINGS.paypalTiers;
 
-  const paypal: PayPalOutput = {
-    divisor,
-    baseUsd: paypalBaseUsd,
-    feePercent: activeFee.percent,
-    feeFixedUsd: activeFee.fixedUsd,
-    feeLabel: activeFee.label,
-    feeMode: settings.paypalFeeMode,
-    feeAmountUsd: paypalFeeUsd,
-    rawTotalUsd: paypalRawTotal,
-    rounding: paypalRounding,
-    effectivePhpPerUsd:
-      paypalRounding.final > 0 ? rawPhp / paypalRounding.final : 0,
-  };
+  const paypalOutputs: PayPalTierOutput[] = paypalTiers.map((tier) => {
+    const totalPhp = inputCny > 0 ? rawPhp + tier.markupPhp : 0;
+    const baseUsd = totalPhp / divisor;
+    const { totalUsd: rawTotalUsd, feeUsd: feeAmountUsd } = applyPayPalFee(
+      baseUsd,
+      activeFee.percent,
+      activeFee.fixedUsd,
+      settings.paypalFeeMode
+    );
+    const rounding = cascadeRound(rawTotalUsd);
+    return {
+      id: tier.id,
+      label: tier.label,
+      markupPhp: tier.markupPhp,
+      totalPhp,
+      divisor,
+      baseUsd,
+      feePercent: activeFee.percent,
+      feeFixedUsd: activeFee.fixedUsd,
+      feeLabel: activeFee.label,
+      feeMode: settings.paypalFeeMode,
+      feeAmountUsd,
+      rawTotalUsd,
+      rounding,
+      finalUsdInPhp: rounding.final * midMarketUsdToPhp,
+      finalUsdInPhpAtDivisor: rounding.final * divisor,
+      effectivePhpPerUsd: rounding.final > 0 ? rawPhp / rounding.final : 0,
+    };
+  });
 
   // 5. Official Wise vs Official PayPal conversion comparison (for the same rawPhp order)
-  const midMarketUsdToPhp = rates.phpToUsd > 0 ? 1 / rates.phpToUsd : 58;
   const midMarketCostUsd = rawPhp / midMarketUsdToPhp;
 
   const wiseQuote =
@@ -351,9 +384,6 @@ export function calculateQuotes(
     Math.abs(officialWiseQuote.targetAmountPhp - rawPhp) < Math.max(2, rawPhp * 0.01)
       ? officialWiseQuote
       : estimateWiseFallbackQuote(rawPhp, midMarketUsdToPhp);
-
-  const wise200Final = wiseOutputs[0]?.rounding.final ?? 0;
-  const wise500Final = wiseOutputs[1]?.rounding.final ?? 0;
 
   // PayPal official conversion applies a spread (default 4.0%) reducing USD->PHP received rate
   const spreadRatio = Math.max(0, Math.min(0.25, settings.officialPaypalSpreadPercent / 100));
@@ -377,8 +407,6 @@ export function calculateQuotes(
       rateUsdToPhp: wiseQuote.rateUsdToPhp,
       feeUsd: wiseQuote.feeUsd,
       totalUsd: wiseQuote.sourceAmountUsd,
-      diffVsWise200Usd: wise200Final - wiseQuote.sourceAmountUsd,
-      diffVsWise500Usd: wise500Final - wiseQuote.sourceAmountUsd,
       payInMethod: wiseQuote.payInMethod,
       estimatedDelivery: wiseQuote.estimatedDelivery,
     },
@@ -388,7 +416,6 @@ export function calculateQuotes(
       convertedBaseUsd: officialPaypalBaseUsd,
       feeUsd: officialPaypalWithFee.feeUsd,
       totalUsd: officialPaypalWithFee.totalUsd,
-      diffVsCustomPaypalUsd: paypalRounding.final - officialPaypalWithFee.totalUsd,
     },
   };
 
@@ -400,8 +427,16 @@ export function calculateQuotes(
     rawPhp,
     roundedPhp,
     baseLiveUsd,
+    baseLiveUsdInPhp,
     wiseOutputs,
-    paypal,
+    paypalOutputs,
+    paypalActiveFee: {
+      divisor,
+      percent: activeFee.percent,
+      fixedUsd: activeFee.fixedUsd,
+      label: activeFee.label,
+      mode: settings.paypalFeeMode,
+    },
     comparison,
   };
 }
@@ -419,6 +454,9 @@ export function formatClientQuoteText(
   rates: ForexRates,
   batchItems?: BatchItem[]
 ): string {
+  const fmtPhp = (v: number) =>
+    v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
   const lines: string[] = [];
   lines.push('KARA CHINA — ORDER QUOTE');
   lines.push('────────────────────────');
@@ -437,15 +475,19 @@ export function formatClientQuoteText(
   if (output.surchargeApplied) {
     lines.push(`+3% Surcharge (>¥200): ¥${output.adjustedCny.toFixed(2)} CNY`);
   }
-  lines.push(`PHP Equivalent: ₱${output.rawPhp.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+  lines.push(`PHP Equivalent: ₱${fmtPhp(output.rawPhp)}`);
   lines.push('');
-  lines.push('PAYMENT OPTIONS (USD):');
-
+  lines.push('WISE PAYMENT OPTIONS (USD):');
   for (const w of output.wiseOutputs) {
-    lines.push(`• ${w.label} (+₱${w.markupPhp}): $${w.rounding.final.toFixed(2)} USD`);
+    lines.push(`• Wise ${w.label} (+₱${w.markupPhp}): $${w.rounding.final.toFixed(2)} USD (≈ ₱${fmtPhp(w.finalUsdInPhp)})`);
   }
 
-  lines.push(`• PayPal (÷${output.paypal.divisor} + fee): $${output.paypal.rounding.final.toFixed(2)} USD`);
+  lines.push('');
+  lines.push(`PAYPAL PAYMENT OPTIONS (÷${output.paypalActiveFee.divisor} + fee):`);
+  for (const p of output.paypalOutputs) {
+    lines.push(`• PayPal ${p.label} (+₱${p.markupPhp}): $${p.rounding.final.toFixed(2)} USD (≈ ₱${fmtPhp(p.finalUsdInPhp)})`);
+  }
+
   lines.push('');
   lines.push(`Live FX: 1 CNY = ₱${rates.cnyToPhp.toFixed(4)} · 1 USD = ₱${(1 / rates.phpToUsd).toFixed(2)}`);
 
