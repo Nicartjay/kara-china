@@ -1,0 +1,105 @@
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --bg-canvas: #f6f3ec;
+  --bg-surface: #fffdf9;
+  --bg-inset: #efeae0;
+  --bg-hover: #e7e1d4;
+
+  --ink-primary: #181614;
+  --ink-secondary: #47413b;
+  --ink-muted: #6b635a;
+  --ink-faint: #968d82;
+
+  --border-rule: #ddd6c9;
+  --border-strong: #b8afa0;
+  --border-ink: #181614;
+
+  --accent-carry: #c83e2b;
+  --accent-carry-soft: rgba(200, 62, 43, 0.1);
+  --accent-carry-border: rgba(200, 62, 43, 0.35);
+
+  --accent-wise: #1b5e43;
+  --accent-wise-soft: rgba(27, 94, 67, 0.09);
+
+  --accent-paypal: #1f4e8c;
+  --accent-paypal-soft: rgba(31, 78, 140, 0.09);
+
+  --accent-hold: #55606e;
+  --accent-hold-soft: rgba(85, 96, 110, 0.1);
+
+  --shadow-slip: 0 1px 0 rgba(24, 22, 20, 0.06), 0 8px 24px -16px rgba(24, 22, 20, 0.16);
+  --grain-opacity: 0.032;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg-canvas: #111315;
+  --bg-surface: #171a1e;
+  --bg-inset: #1f2329;
+  --bg-hover: #262b33;
+
+  --ink-primary: #f2efe9;
+  --ink-secondary: #c6c0b7;
+  --ink-muted: #8e887e;
+  --ink-faint: #635f59;
+
+  --border-rule: #292e36;
+  --border-strong: #454d59;
+  --border-ink: #f2efe9;
+
+  --accent-carry: #e09f3e;
+  --accent-carry-soft: rgba(224, 159, 62, 0.14);
+  --accent-carry-border: rgba(224, 159, 62, 0.45);
+
+  --accent-wise: #34a878;
+  --accent-wise-soft: rgba(52, 168, 120, 0.12);
+
+  --accent-paypal: #5a93d8;
+  --accent-paypal-soft: rgba(90, 147, 216, 0.12);
+
+  --accent-hold: #8d99a8;
+  --accent-hold-soft: rgba(141, 153, 168, 0.14);
+
+  --shadow-slip: 0 1px 0 rgba(0, 0, 0, 0.35), 0 12px 32px -18px rgba(0, 0, 0, 0.65);
+  --grain-opacity: 0.04;
+}
+
+:root {
+  --font-display: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+
+  --ease-mechanical: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-snap: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --drum-duration: 380ms;
+  --caliper-duration: 320ms;
+  --ui-duration: 180ms;
+}
+
+[data-motion='snappy'] {
+  --drum-duration: 190ms;
+  --caliper-duration: 170ms;
+  --ui-duration: 120ms;
+}
+
+[data-motion='instant'] {
+  --drum-duration: 0ms;
+  --caliper-duration: 0ms;
+  --ui-duration: 0ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  [data-motion='cinematic'],
+  [data-motion='snappy'] {
+    --drum-duration: 0ms;
+    --caliper-duration: 0ms;
+    --ui-duration: 0ms;
+  }
+}
