@@ -23,6 +23,9 @@ import { DigitRoller, formatNumberWithCommas } from './components/DigitRoller';
 import { VariationsDrawer } from './components/VariationsDrawer';
 import { PAYPAL_LOGO_SVG, WISE_LOGO_SVG } from './components/BrandLogos';
 import { TierSliderSwitch } from './components/TierSliderSwitch';
+import yangYangUrl from './assets/yangyang.webp';
+import karaWordmarkLightUrl from './assets/kara-wordmark-light.png';
+import karaWordmarkDarkUrl from './assets/kara-wordmark-dark.png';
 
 const SETTINGS_STORAGE_KEY = 'kara_china_settings_v3';
 const STATE_STORAGE_KEY = 'kara_china_state_v2';
@@ -242,12 +245,23 @@ class KaraChinaApp {
 
   private mountShell(): void {
     this.root.innerHTML = `
+      <div class="scene-bg" aria-hidden="true">
+        <svg class="scene-waves" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+          <path class="wave-a" d="M-60,0 L490,0 C450,150 310,200 220,295 C135,385 110,515 -60,565 Z" />
+          <path class="wave-b" d="M845,0 L1480,0 L1480,535 C1365,555 1275,515 1220,425 C1155,320 1125,215 995,165 C900,128 855,62 845,0 Z" />
+          <path class="wave-c" d="M1085,0 L1480,0 L1480,385 C1370,410 1250,365 1185,260 C1125,165 1095,82 1085,0 Z" />
+          <path class="wave-d" d="M-60,585 C85,545 260,570 395,675 C495,752 575,830 620,920 L-60,920 Z" />
+          <path class="wave-e" d="M885,920 C915,795 1030,725 1165,675 C1295,625 1375,520 1480,475 L1480,920 Z" />
+        </svg>
+        <img class="scene-yangyang" src="${yangYangUrl}" alt="" />
+      </div>
+
       <header class="app-bar">
         <div class="app-bar-inner">
-          <div class="app-brand">
-            <img src="/assets/kara-logo.png" alt="Kara China" class="app-brand-img" width="34" height="34" />
-            <h1 class="app-title">Kara China</h1>
-          </div>
+          <h1 class="app-brand" aria-label="Kara China">
+            <img src="${karaWordmarkLightUrl}" alt="Kara China" class="app-wordmark app-wordmark-light" height="34" />
+            <img src="${karaWordmarkDarkUrl}" alt="Kara China" class="app-wordmark app-wordmark-dark" height="34" />
+          </h1>
 
           <div class="rate-chip" aria-label="Live exchange rates">
             <img src="/assets/fx-swap.png" alt="" class="rate-chip-icon" width="18" height="18" aria-hidden="true" />

@@ -26,7 +26,93 @@ body {
   font-family: var(--font-sans);
   line-height: 1.45;
   overflow-x: hidden;
+  position: relative;
   transition: background-color 220ms ease, color 220ms ease;
+}
+
+#app {
+  position: relative;
+  z-index: 1;
+}
+
+/* Fixed Material Tonal Waves + Yang Yang Scene Layer */
+.scene-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.scene-waves {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.scene-waves .wave-a {
+  fill: #e7f4f1;
+  transition: fill 260ms ease;
+}
+
+.scene-waves .wave-b {
+  fill: #e9f6df;
+  transition: fill 260ms ease;
+}
+
+.scene-waves .wave-c {
+  fill: #e5effa;
+  opacity: 0.85;
+  transition: fill 260ms ease;
+}
+
+.scene-waves .wave-d {
+  fill: #e6f3f0;
+  transition: fill 260ms ease;
+}
+
+.scene-waves .wave-e {
+  fill: #e6f0fb;
+  transition: fill 260ms ease;
+}
+
+[data-theme='dark'] .scene-waves .wave-a {
+  fill: #132222;
+}
+
+[data-theme='dark'] .scene-waves .wave-b {
+  fill: #142214;
+}
+
+[data-theme='dark'] .scene-waves .wave-c {
+  fill: #111c2d;
+  opacity: 0.9;
+}
+
+[data-theme='dark'] .scene-waves .wave-d {
+  fill: #132422;
+}
+
+[data-theme='dark'] .scene-waves .wave-e {
+  fill: #101d32;
+}
+
+.scene-yangyang {
+  position: absolute;
+  left: clamp(20px, 8vw, 150px);
+  bottom: 14px;
+  height: clamp(200px, 34vh, 325px);
+  width: auto;
+  object-fit: contain;
+  user-select: none;
+  filter: drop-shadow(0 10px 18px rgba(15, 118, 110, 0.14));
+  transition: filter 260ms ease, opacity 260ms ease;
+}
+
+[data-theme='dark'] .scene-yangyang {
+  filter: brightness(0.9) contrast(1.03) drop-shadow(0 12px 26px rgba(0, 0, 0, 0.6));
 }
 
 .mono {
@@ -65,14 +151,14 @@ button {
   position: sticky;
   top: 0;
   z-index: 30;
-  background: color-mix(in srgb, var(--bg-canvas) 88%, transparent);
-  backdrop-filter: blur(12px);
+  background: color-mix(in srgb, var(--bg-canvas) 72%, transparent);
+  backdrop-filter: blur(14px);
 }
 
 .app-bar-inner {
   max-width: 1060px;
   margin: 0 auto;
-  padding: 0.9rem 1.25rem;
+  padding: 0.85rem 1.25rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -81,17 +167,29 @@ button {
 }
 
 .app-brand {
-  display: flex;
+  margin: 0;
+  display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
+  line-height: 1;
 }
 
-.app-brand-img {
-  width: 34px;
+.app-wordmark {
   height: 34px;
-  object-fit: contain;
+  width: auto;
   display: block;
-  flex-shrink: 0;
+  object-fit: contain;
+}
+
+.app-wordmark-dark {
+  display: none;
+}
+
+[data-theme='dark'] .app-wordmark-light {
+  display: none;
+}
+
+[data-theme='dark'] .app-wordmark-dark {
+  display: block;
 }
 
 .rate-chip-icon {
@@ -1352,6 +1450,13 @@ button {
     order: 3;
     width: 100%;
     justify-content: space-between;
+  }
+
+  .scene-yangyang {
+    left: 12px;
+    bottom: 8px;
+    height: 155px;
+    opacity: 0.55;
   }
 }
 
